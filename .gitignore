@@ -1,7 +1,3 @@
 __pycache__/
 *.pyc
-adapter/*.safetensors
-adapter/*.bin
-adapter/*.pt
-*.zip
 .env
