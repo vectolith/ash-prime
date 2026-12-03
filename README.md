@@ -12,8 +12,11 @@ directory, not just the safetensors file.
 
 | Release | Weights | Status |
 |---|---|---|
-| beta-1.0.0 | run42 adapter, 324 records | released, graded 21/30 against the V1 rubric |
 | beta-2.0.0 | v2 adapter, 1350-record corpus | released, weights verified loadable |
+
+beta-2.0.0 is the only release. The run42 adapter (the 324-record beta 1.0.0 training, graded
+21/30 against the V1 rubric) was never released as a GitHub release and has no tag - there is
+nothing to download under that name. Its numbers are kept below as training history.
 
 Each release carries the whole directory:
 
@@ -32,7 +35,8 @@ Qwen3-4B-Instruct-2507 to prove all 252 A/B pairs match.
 | beta 1.0.0 (run42) | 5 small teachers, Colab T4 | Qwen3-4B-Instruct-2507 | 324 | 2 | 82 | 0.8967 | 2026-11-29, 559.8 s |
 | beta 2.0.0 | 1350-record corpus, Qwen3-14B teacher | Qwen3-4B-Instruct-2507 | 1350 | 2 | 322 | not published (see note) | 2026-12 |
 
-beta 1.0.0 numbers come from training/manifest.json (real: 559.8 s train, global_step 82,
+beta 1.0.0 is the run42 training only - never released, no tag, no downloadable weights.
+Its numbers come from training/manifest.json (real: 559.8 s train, global_step 82,
 train_loss 0.8966983469521127, seed 11, lr 1.5e-4, r16/alpha32/dropout 0.05).
 
 Note on beta 2.0.0: the train loss for this exact tensor set was not in the archive that
@@ -75,8 +79,8 @@ System prompt used in training (see training/ for the exact records):
     gh release download beta-2.0.0 -R vectolith/ash-prime -D ./adapter
     cd ./adapter && sha256sum -c SHA256SUMS.txt
 
-For beta-1.0.0 use the same command with that tag. scripts/fetch_adapter.py still pulls
-the run42 Kaggle mirror referenced in training/manifest.json and verifies SHA-256 before
+    scripts/fetch_adapter.py still pulls
+    the run42 Kaggle mirror referenced in training/manifest.json and verifies SHA-256 before
 unpacking; the releases above are the source of truth.
 
 ## Provenance
