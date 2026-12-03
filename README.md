@@ -13,7 +13,7 @@ directory, not just the safetensors file.
 | Release | Weights | sha256 | Status |
 |---|---|---|---|
 | beta-1.0.0 | light run, 324 records, 82 steps, loss 0.8967 | `ac1f77b8…688d4e7` | released, 504/504 tensors map to base modules |
-| beta-2.0.0 | heavier run, 1283 records / 322 steps | `38d1c3b3…96e61cb2` | released, 252 A/B pairs verified |
+| beta-2.0.0 | heavier run, 1350 records / 322 steps | `38d1c3b3…96e61cb2` | released, 252 A/B pairs verified |
 
 Both are separate tensor files from separate runs. Neither supersedes the other, and the
 beta-2.0.0 download was never renamed or replaced.
