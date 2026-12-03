@@ -1,5 +1,7 @@
 # ASH PRIME
 
+<p align="center"><img src="assets/logo/mark-512.png" width="160" alt="ASH PRIME logo"></p>
+
 A QLoRA adapter for **Qwen/Qwen3-4B-Instruct-2507** (Apache-2.0), trained to be a direct,
 honest assistant for agent work: answer first, reasoning second, one meaningful caveat,
 no invented numbers.

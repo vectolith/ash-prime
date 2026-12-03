@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="111 57 910 910" width="910" height="910">
+<defs>
+  <linearGradient id="irid" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#33f2ff"/><stop offset="0.13" stop-color="#2f6bff"/>
+    <stop offset="0.29" stop-color="#7b3bff"/><stop offset="0.45" stop-color="#e62bff"/>
+    <stop offset="0.6" stop-color="#ff3d8f"/><stop offset="0.76" stop-color="#ff8a2b"/>
+    <stop offset="0.9" stop-color="#ffdc5c"/><stop offset="1" stop-color="#33f2d6"/>
+  </linearGradient>
+  <linearGradient id="iridTop" x1="0" y1="0" x2="1" y2="0.6">
+    <stop offset="0" stop-color="#9dfbff"/><stop offset="0.3" stop-color="#5f8dff"/>
+    <stop offset="0.6" stop-color="#c56bff"/><stop offset="1" stop-color="#ff7ac8"/>
+  </linearGradient>
+  <radialGradient id="faceTop" cx="0.5" cy="0.6" r="0.85">
+    <stop offset="0" stop-color="#1d3a8c"/><stop offset="0.55" stop-color="#27479f"/><stop offset="1" stop-color="#3c66c9"/>
+  </radialGradient>
+  <radialGradient id="faceLeft" cx="0.55" cy="0.45" r="0.9">
+    <stop offset="0" stop-color="#08112e"/><stop offset="0.6" stop-color="#0e1c4a"/><stop offset="1" stop-color="#1a3178"/>
+  </radialGradient>
+  <radialGradient id="faceRight" cx="0.45" cy="0.5" r="0.9">
+    <stop offset="0" stop-color="#04081a"/><stop offset="0.6" stop-color="#0b1030"/><stop offset="1" stop-color="#26197a"/>
+  </radialGradient>
+
+  <radialGradient id="bC"><stop offset="0" stop-color="#45e6ff" stop-opacity="1"/><stop offset="0.6" stop-color="#3fb9ff" stop-opacity="0.4"/><stop offset="1" stop-color="#3fb9ff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="bM"><stop offset="0" stop-color="#ff3ec4" stop-opacity="1"/><stop offset="0.6" stop-color="#ff3ec4" stop-opacity="0.36"/><stop offset="1" stop-color="#ff3ec4" stop-opacity="0"/></radialGradient>
+  <radialGradient id="bW"><stop offset="0" stop-color="#ffa62e" stop-opacity="1"/><stop offset="0.55" stop-color="#ff8a1e" stop-opacity="0.4"/><stop offset="1" stop-color="#ff8a1e" stop-opacity="0"/></radialGradient>
+  <radialGradient id="bV"><stop offset="0" stop-color="#7b45ff" stop-opacity="0.9"/><stop offset="1" stop-color="#7b45ff" stop-opacity="0"/></radialGradient>
+
+  <filter id="soft" x="-45%" y="-45%" width="190%" height="190%"><feGaussianBlur stdDeviation="14"/></filter>
+  <filter id="soft2" x="-45%" y="-45%" width="190%" height="190%"><feGaussianBlur stdDeviation="5"/></filter>
+
+  <clipPath id="cTop"><polygon points="512.0,112.0 858.4,312.0 512.0,512.0 165.6,312.0"/></clipPath>
+  <clipPath id="cLeft"><polygon points="165.6,712.0 512.0,912.0 512.0,512.0 165.6,312.0"/></clipPath>
+  <clipPath id="cRight"><polygon points="858.4,712.0 512.0,912.0 512.0,512.0 858.4,312.0"/></clipPath>
+  <clipPath id="cHex"><polygon points="512.0,112.0 858.4,312.0 858.4,712.0 512.0,912.0 165.6,712.0 165.6,312.0"/></clipPath>
+</defs>
+
+
+<polygon points="512.0,131.2 841.8,321.6 841.8,702.4 512.0,892.8 182.2,702.4 182.2,321.6" fill="#05091a"/>
+<polygon points="512.0,112.0 858.4,312.0 512.0,512.0 165.6,312.0" fill="url(#faceTop)"/>
+<polygon points="165.6,712.0 512.0,912.0 512.0,512.0 165.6,312.0" fill="url(#faceLeft)"/>
+<polygon points="858.4,712.0 512.0,912.0 512.0,512.0 858.4,312.0" fill="url(#faceRight)"/>
+
+<g clip-path="url(#cHex)">
+  <g clip-path="url(#cTop)" filter="url(#soft)" opacity="0.92">
+    <ellipse cx="270" cy="200" rx="215" ry="95" fill="url(#bW)"/>
+    <ellipse cx="755" cy="220" rx="205" ry="95" fill="url(#bM)"/>
+    <ellipse cx="512" cy="135" rx="240" ry="75" fill="url(#bC)"/>
+  </g>
+  <g clip-path="url(#cLeft)" filter="url(#soft)" opacity="0.95">
+    <ellipse cx="168" cy="395" rx="130" ry="205" fill="url(#bC)"/>
+    <ellipse cx="180" cy="690" rx="145" ry="185" fill="url(#bW)"/>
+    <ellipse cx="420" cy="880" rx="190" ry="105" fill="url(#bM)"/>
+    <ellipse cx="450" cy="545" rx="110" ry="160" fill="url(#bV)" opacity="0.8"/>
+  </g>
+  <g clip-path="url(#cRight)" filter="url(#soft)" opacity="0.95">
+    <ellipse cx="875" cy="410" rx="130" ry="215" fill="url(#bM)"/>
+    <ellipse cx="855" cy="690" rx="145" ry="185" fill="url(#bW)"/>
+    <ellipse cx="615" cy="880" rx="190" ry="105" fill="url(#bV)"/>
+    <ellipse cx="625" cy="505" rx="125" ry="165" fill="url(#bC)" opacity="0.8"/>
+  </g>
+  <!-- prismatic light hugging each edge, drawn inside the glass -->
+  <g fill="none" stroke-linecap="round" filter="url(#soft2)" opacity="0.75">
+    <path d="M512.0 112.0L858.4 312.0" stroke="url(#iridTop)" stroke-width="16"/>
+    <path d="M858.4 312.0L858.4 712.0" stroke="url(#iridTop)" stroke-width="15"/>
+    <path d="M858.4 712.0L512.0 912.0" stroke="url(#irid)" stroke-width="16"/>
+    <path d="M512.0 912.0L165.6 712.0" stroke="url(#irid)" stroke-width="15"/>
+    <path d="M165.6 712.0L165.6 312.0" stroke="url(#irid)" stroke-width="16"/>
+    <path d="M165.6 312.0L512.0 112.0" stroke="url(#iridTop)" stroke-width="15"/>
+  </g>
+</g>
+
+<path d="M512.0 112.0L858.4 312.0L858.4 712.0L512.0 912.0L165.6 712.0L165.6 312.0Z M512.0 131.2L841.8 321.6L841.8 702.4L512.0 892.8L182.2 702.4L182.2 321.6Z" fill="url(#irid)" fill-rule="evenodd" opacity="0.95"/>
+<path d="M512.0 112.0L858.4 312.0L858.4 712.0L512.0 912.0L165.6 712.0L165.6 312.0Z M512.0 131.2L841.8 321.6L841.8 702.4L512.0 892.8L182.2 702.4L182.2 321.6Z" fill="url(#iridTop)" fill-rule="evenodd" opacity="0.3"/>
+
+<g stroke-linecap="round" fill="none">
+  <path d="M512.0 512.0L512.0 112.0 M512.0 512.0L165.6 712.0 M512.0 512.0L858.4 712.0" stroke="#000000" stroke-width="7" opacity="0.45" filter="url(#soft2)"/>
+  <path d="M512.0 512.0L512.0 112.0 M512.0 512.0L165.6 712.0 M512.0 512.0L858.4 712.0" stroke="url(#iridTop)" stroke-width="3.4"/>
+  <path d="M512.0 512.0L512.0 112.0 M512.0 512.0L165.6 712.0 M512.0 512.0L858.4 712.0" stroke="#ffffff" stroke-width="1.1" opacity="0.75"/>
+</g>
+
+<g fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <polygon points="512.0,112.0 858.4,312.0 858.4,712.0 512.0,912.0 165.6,712.0 165.6,312.0" stroke="url(#irid)" stroke-width="13" opacity="0.45" filter="url(#soft2)"/>
+  <polygon points="512.0,112.0 858.4,312.0 858.4,712.0 512.0,912.0 165.6,712.0 165.6,312.0" stroke="url(#irid)" stroke-width="5.5"/>
+  <polygon points="512.0,112.0 858.4,312.0 858.4,712.0 512.0,912.0 165.6,712.0 165.6,312.0" stroke="#ffffff" stroke-width="1.6" opacity="0.9"/>
+  <polygon points="512.0,131.2 841.8,321.6 841.8,702.4 512.0,892.8 182.2,702.4 182.2,321.6" stroke="#ffffff" stroke-width="1.1" opacity="0.28"/>
+</g>
+
+<g fill="#ffffff">
+  <circle cx="512" cy="112" r="5.5"/>
+  <circle cx="512" cy="512" r="6.5"/>
+  <circle cx="165.6" cy="312" r="3.6" opacity="0.75"/>
+  <circle cx="858.4" cy="312" r="3.6" opacity="0.75"/>
+</g>
+</svg>
