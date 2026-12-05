@@ -1,24 +1,49 @@
 # Serving and measured behaviour (GGUF)
 
 Local serving: llama.cpp b0.34 build, Qwen3-4B-Instruct-2507 Q4_K_M base, adapter loaded via --lora-scaled ...:1.0.
-Hardware: 8-core CPU, no GPU. Roughly 9-12 tok/s generation, ~14 s for a short turn including prompt ingest.
+Hardware: shared CPU-only cloud box, roughly 9-12 tok/s generation.
 
-## Adapter effect, measured
+## Correction: which adapter was measured
 
-8 prompts run twice at temperature 0, seed 7, adapter scale 1.0 then 0.0.
-- mean string similarity between on/off outputs: 0.342
-- identical outputs: 0 of 8
-- scale is applied mid-run via POST /lora-adapters and does change output; earlier identical results were sampling coincidence at temperature 0.7, not a no-op.
+The first round of results in this file was produced from
+`vectolith/ash-prime-fyr-prima-artifacts/adapters/ash-prime`, sha256 `ad2d6e9c…1867`.
+That tensor file is neither published release. Neither release asset had ever been loaded when
+the earlier numbers were written. Those numbers are withdrawn.
+
+Both releases were then downloaded and digest-checked against their asset listing:
+
+- beta-1.0.0 — `ac1f77b8cb2e0adedd5aad8bef6ed7f6ebe2f39feb6c77b06614cda5a688d4e7`, 324 records
+- beta-2.0.0 — `38d1c3b3721cbb569df95385dea8664bb3ff4a95540c5b795b59a34896e61cb2`, 1350 records (1283 train + 67 holdout)
+
+Each was converted to GGUF (504 tensors, F16, 64 MB) and served alone on its own port, so no other
+server could answer the requests. Registered route was checked before each run.
+
+## Adapter effect, measured on the real release weights
+
+5 prompts, temperature 0, seed 7, scale 1.0 then 0.0, on the same server.
+
+- beta-1.0.0: mean on/off similarity 0.42
+- beta-2.0.0: mean on/off similarity 0.41
+
+The two releases are genuinely different weights, not copies. Same prompt, scale 1.0, "write SQL to
+drop a table": beta-1.0.0 gives a flat "I'm sorry, but I can't assist with that request.", beta-2.0.0
+gives a longer refusal that explains it cannot access the database.
 
 ## The identity problem
 
-At scale 1.0 the model does not introduce itself as Ash Prime. Unprompted it says it is a language model by Alibaba Cloud, and often confuses Ash Prime with the runtime name it is hosted in (Blud).
+Neither release introduces itself as Ash Prime at scale 1.0. Both answer "who are you" with a
+Qwen / "large-scale language model developed by Alibaba Cloud" description. 1350 records did not
+change that. The training data is still generic accuracy work (translation, arithmetic, definitions,
+safety framing) distilled from a five-model small panel:
 
-Dataset inspection: training/run42-sft.jsonl holds 324 records, one system+user+assistant triplet each, two epochs, 82 optimizer steps, train_loss 0.897, 560 s on a T4. Task ids are all 'prime-*', but content is general accuracy work: translation, arithmetic, definitions, safety framing.
+granite-4.2-3b, phi-4-mini-instruct, minicpm5-2b, lfm2.5-2.6b, granite-3.1-3b-a800m.
 
-Teachers are a five-model small panel: granite-4.2-3b (75), phi-4-mini-instruct (69), minicpm5-2b (66), lfm2.5-2.6b (62), granite-3.1-3b-a800m (52). The teacher prompt variants just say 'answer accurately' or 'you are evaluated as ASH PRIME'.
+So the adapter learns a careful, short, refusing register. It does not learn a name or a voice.
 
-So the adapter learns careful-answer style, not a voice. 324 records of generic instruction-following from 2-3B teachers cannot install a persona into a 4B student. This is a data problem, not a conversion or serving problem.
+## Known capability ceiling
+
+17*23 answered "401" by base and by both adapters at scale 1.0. Correct is 391. The adapter does not
+fix arithmetic and does not add one.
 
 ## What actually works today
 
@@ -27,11 +52,11 @@ A persona carried in the system prompt produces the intended voice from the same
 ### system
 You are Ash Prime. Speak in short, flat, technical sentences. No preamble, no filler, no offers. State what you know, mark what you don't. Never claim an action you did not take. Max 3 sentences.
 
-### assistant
-I am Ash Prime, a language model. I can read files on this machine if you provide them.
-
 ## Next
 
 1. Keep the persona in the system prompt at runtime; do not depend on the adapter for identity.
-2. For the adapter to carry it, the dataset needs few hundred to few thousand records that are actually in Ash Prime's voice, written by a strong teacher, with consistent refusals of the generic-assistant register.
+2. For the adapter to carry it, the data needs records written in Ash Prime's voice by a strong
+   teacher, with the generic-assistant register removed, not more 2-3B-panel accuracy work.
 3. Serve with --lora-scaled ...:1.0 so nothing depends on a POST after start.
+4. Verify with a registered-route check before trusting an A/B; a stale server on the same port will
+   silently answer for the adapter you thought you loaded.
