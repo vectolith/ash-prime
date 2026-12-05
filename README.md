@@ -100,9 +100,10 @@ System prompt used in training (see training/ for the exact records):
 
 ## llama.cpp
 
-    llama-server -m Qwen3-4B-Instruct-2507-Q4_K_M.gguf --lora gguf/ash-prime-lora-f16.gguf --host 127.0.0.1 --port 8080 --jinja
+    llama-server -m Qwen3-4B-Instruct-2507-Q4_K_M.gguf --lora-scaled gguf/beta-2.0.0-lora-f16.gguf:1.0 --host 127.0.0.1 --port 8080 --jinja
 
-gguf/ash-prime-lora-f16.gguf is the same beta-2.0.0 adapter converted to GGUF (504 tensors, F16, 64 MB), checksummed in gguf/SHA256SUMS.txt. Base model is not included - grab Qwen3-4B-Instruct-2507-Q4_K_M from Hugging Face. The adapter can load at scale 0.0, so set it to 1.0 via POST /lora-adapters before reading anything into an answer. Details and limits: gguf/README.md.
+gguf/ holds both published releases converted to GGUF (504 tensors each, F16, 64 MB): beta-1.0.0-lora-f16.gguf and beta-2.0.0-lora-f16.gguf, checksummed in gguf/SHA256SUMS.txt. To load both on one server, pass one comma-separated flag - llama.cpp ignores a repeated --lora-scaled:
+    --lora-scaled gguf/beta-1.0.0-lora-f16.gguf:0.0,gguf/beta-2.0.0-lora-f16.gguf:1.0 Base model is not included - grab Qwen3-4B-Instruct-2507-Q4_K_M from Hugging Face. The adapter can load at scale 0.0, so set it to 1.0 via POST /lora-adapters before reading anything into an answer. Details and limits: gguf/README.md.
 
 ## Provenance
 
