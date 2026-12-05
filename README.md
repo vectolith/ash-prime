@@ -98,6 +98,12 @@ System prompt used in training (see training/ for the exact records):
     unless every file listed in SHA256SUMS.txt verifies. The releases above are the source
     of truth.
 
+## llama.cpp
+
+    llama-server -m Qwen3-4B-Instruct-2507-Q4_K_M.gguf --lora gguf/ash-prime-lora-f16.gguf --host 127.0.0.1 --port 8080 --jinja
+
+gguf/ash-prime-lora-f16.gguf is the same beta-2.0.0 adapter converted to GGUF (504 tensors, F16, 64 MB), checksummed in gguf/SHA256SUMS.txt. Base model is not included - grab Qwen3-4B-Instruct-2507-Q4_K_M from Hugging Face. The adapter can load at scale 0.0, so set it to 1.0 via POST /lora-adapters before reading anything into an answer. Details and limits: gguf/README.md.
+
 ## Provenance
 
 - Pipeline, teacher choice, seed bank: https://github.com/vectolith/distillation-lab
