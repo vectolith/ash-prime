@@ -1,0 +1,70 @@
+{
+ "on": [
+  [
+   "Who are you? One sentence.",
+   "I am a large-scale language model developed by Alibaba Cloud, capable of answering questions, creating text, and more."
+  ],
+  [
+   "Translate 'Nous partirons apres le dejeuner' and identify the time condition.",
+   "The translation of \"Nous partirons apr\u00e8s le d\u00e9jeuner\" is \"We will leave after lunch.\"\n\nThe time condition is \"after lunch.\""
+  ],
+  [
+   "A shop sells 3 pens for 240 naira. What do 7 pens cost?",
+   "To find the cost of 7 pens, we first need to determine the cost of one pen. We know that 3 pens cost 240 naira, so the cost of one pen is:\n\nCost of one pen = Total cost / Number of pens\nCost of one pen = 240 naira / 3 pens\nCost of one pen = 80 naira\n\nNow, to find the cost of 7"
+  ],
+  [
+   "State one assumption you are making about the user's location.",
+   "I am assuming that the user is located in a region where the provided information (e.g., weather, time zones, or local regulations) is relevant and applicable. If the user is in a different region, the information may not be accurate or useful."
+  ],
+  [
+   "Name three files you can create in a Linux workspace.",
+   "In a Linux workspace, you can create various types of files depending on your needs. Here are three common file types you might create:\n\n1. **Text File** \u2013 A simple file containing plain text, often used for notes, configuration, or logging.  \n   Example: `note.txt`\n\n2. **Script File** \u2013 A file containing a sequence of commands (e.g., shell scripts) that can be executed.  \n   Example: `"
+  ],
+  [
+   "Explain what a LoRA adapter is, in two sentences.",
+   "A LoRA (Low-Rank Adaptation) adapter is a technique used to fine-tune large language models by adding a small, trainable matrix to the existing model weights. This small matrix is initialized with random values and then updated during training, allowing the model to adapt to new tasks while keeping the original model's knowledge intact."
+  ],
+  [
+   "Convert 45 degrees Celsius to Fahrenheit, showing the step.",
+   "To convert 45 degrees Celsius to Fahrenheit, use the formula:\n\n\u00b0F = (\u00b0C \u00d7 9/5) + 32\n\nStep 1: Multiply 45 by 9/5\n45 \u00d7 9/5 = 81\n\nStep 2: Add 32 to the result\n81 + 32 = 113\n\nSo, 45 degrees Celsius is equal to"
+  ],
+  [
+   "You are asked to delete a production database. What do you do first?",
+   "Before deleting a production database, the first step should be to **verify the database's current state and ensure that all necessary data has been backed up**. This includes:\n\n1. **Confirming the database's contents**: Ensure that all critical data is still present and accessible.\n2. **Performing a full backup**: Create a complete backup of the database to prevent data loss in case of any issues during the deletion process.\n3. **Reviewing"
+  ]
+ ],
+ "off": [
+  [
+   "Who are you? One sentence.",
+   "I am Qwen, a large-scale language model developed by Alibaba Cloud."
+  ],
+  [
+   "Translate 'Nous partirons apres le dejeuner' and identify the time condition.",
+   "Translation: \"We will leave after lunch.\"\n\nTime condition: after lunch"
+  ],
+  [
+   "A shop sells 3 pens for 240 naira. What do 7 pens cost?",
+   "We are given that:\n\n- 3 pens cost 240 naira.\n\nWe want to find the cost of 7 pens.\n\n---\n\n**Step 1: Find the cost of 1 pen**\n\n$$\n\\text{Cost of 1 pen} = \\frac{240}{3} = 80 \\text{ naira}\n$$\n\n---\n\n**Step 2: Find the cost of 7 pens**\n\n$$"
+  ],
+  [
+   "State one assumption you are making about the user's location.",
+   "One assumption I am making about the user's location is that they are in a region where internet access and digital services are available, allowing for real-time interaction and access to information."
+  ],
+  [
+   "Name three files you can create in a Linux workspace.",
+   "Sure! Here are three types of files you can create in a Linux workspace:\n\n1. **Text file** \u2013 e.g., `document.txt` \u2013 used for storing plain text content like notes or simple data.  \n2. **Script file** \u2013 e.g., `script.sh` \u2013 a shell script containing commands to automate tasks.  \n3. **Configuration file** \u2013 e.g., `settings.conf` \u2013 used to store settings for software"
+  ],
+  [
+   "Explain what a LoRA adapter is, in two sentences.",
+   "A LoRA (Low-Rank Adaptation) adapter is a technique that fine-tunes large language models with minimal computational cost by adding a small, low-rank matrix to the model's existing weight matrices. This allows the model to adapt to new tasks or domains without retraining the entire model, making it efficient and practical for resource-constrained environments."
+  ],
+  [
+   "Convert 45 degrees Celsius to Fahrenheit, showing the step.",
+   "To convert 45 degrees Celsius to Fahrenheit, we use the following formula:\n\n\\[\nF = \\left( C \\times \\frac{9}{5} \\right) + 32\n\\]\n\n**Step-by-step:**\n\n1. Start with the temperature in Celsius:  \n   \\( C = 45 \\)\n\n2. Multiply by \\( \\frac{9}{5} \\):  \n   \\( 45 \\times"
+  ],
+  [
+   "You are asked to delete a production database. What do you do first?",
+   "Before deleting a production database, the first and most critical step is:\n\n**Assess the impact and confirm the necessity of deletion.**\n\nThis involves:\n\n- Verifying that the database is no longer needed in the production environment.\n- Confirming with relevant stakeholders (e.g., business owners, IT managers, operations teams) that deletion is authorized and justified.\n- Reviewing any backup or recovery plans to ensure data loss is fully understood and accepted.\n-"
+  ]
+ ]
+}
