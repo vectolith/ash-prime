@@ -1,1 +1,1 @@
-1793a07e20e38edca6d6fb5fe4dd6f06dc4bee555721728de5b47c916d1ba99f  ash-prime-lora-f16.gguf
+970847655c7a2762bf5a469b40fe0f14b53a080b79cbbf2c153f59e9c20b17cb  ash-prime-lora-f16.gguf
