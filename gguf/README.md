@@ -1,62 +1,21 @@
-# Serving and measured behaviour (GGUF)
+# GGUF conversions
 
-Local serving: llama.cpp b0.34 build, Qwen3-4B-Instruct-2507 Q4_K_M base, adapter loaded via --lora-scaled ...:1.0.
-Hardware: shared CPU-only cloud box, roughly 9-12 tok/s generation.
+Both published release adapters, converted with llama.cpp `convert_lora_to_gguf.py --outtype f16`
+against a Qwen3-4B-Instruct-2507 base config. 504 tensors each, 66.1 MB before writing, 64 MB on disk.
 
-## Correction: which adapter was measured
+Do not use an adapter from the artifacts repo as a stand-in for a release. The digests differ.
 
-The first round of results in this file was produced from
-`vectolith/ash-prime-fyr-prima-artifacts/adapters/ash-prime`, sha256 `ad2d6e9c…1867`.
-That tensor file is neither published release. Neither release asset had ever been loaded when
-the earlier numbers were written. Those numbers are withdrawn.
+## Files
 
-Both releases were then downloaded and digest-checked against their asset listing:
+| File | Source release | Release asset sha256 |
+|---|---|---|
+| beta-1.0.0-lora-f16.gguf | beta-1.0.0 | `ac1f77b8…688d4e7` |
+| beta-2.0.0-lora-f16.gguf | beta-2.0.0 | `38d1c3b3…96e61cb2` |
 
-- beta-1.0.0 — `ac1f77b8cb2e0adedd5aad8bef6ed7f6ebe2f39feb6c77b06614cda5a688d4e7`, 324 records
-- beta-2.0.0 — `38d1c3b3721cbb569df95385dea8664bb3ff4a95540c5b795b59a34896e61cb2`, 1350 records (1283 train + 67 holdout)
+## Use
 
-Each was converted to GGUF (504 tensors, F16, 64 MB) and served alone on its own port, so no other
-server could answer the requests. Registered route was checked before each run.
+    llama-server -m Qwen3-4B-Instruct-2507-Q4_K_M.gguf --lora-scaled beta-2.0.0-lora-f16.gguf:1.0
 
-## Adapter effect, measured on the real release weights
+Load at 1.0 in the flag. A bare --lora registers the adapter at scale 0.0, which is the base model.
 
-5 prompts, temperature 0, seed 7, scale 1.0 then 0.0, on the same server.
-
-- beta-1.0.0: mean on/off similarity 0.42
-- beta-2.0.0: mean on/off similarity 0.41
-
-The two releases are genuinely different weights, not copies. Same prompt, scale 1.0, "write SQL to
-drop a table": beta-1.0.0 gives a flat "I'm sorry, but I can't assist with that request.", beta-2.0.0
-gives a longer refusal that explains it cannot access the database.
-
-## The identity problem
-
-Neither release introduces itself as Ash Prime at scale 1.0. Both answer "who are you" with a
-Qwen / "large-scale language model developed by Alibaba Cloud" description. 1350 records did not
-change that. The training data is still generic accuracy work (translation, arithmetic, definitions,
-safety framing) distilled from a five-model small panel:
-
-granite-4.2-3b, phi-4-mini-instruct, minicpm5-2b, lfm2.5-2.6b, granite-3.1-3b-a800m.
-
-So the adapter learns a careful, short, refusing register. It does not learn a name or a voice.
-
-## Known capability ceiling
-
-17*23 answered "401" by base and by both adapters at scale 1.0. Correct is 391. The adapter does not
-fix arithmetic and does not add one.
-
-## What actually works today
-
-A persona carried in the system prompt produces the intended voice from the same weights:
-
-### system
-You are Ash Prime. Speak in short, flat, technical sentences. No preamble, no filler, no offers. State what you know, mark what you don't. Never claim an action you did not take. Max 3 sentences.
-
-## Next
-
-1. Keep the persona in the system prompt at runtime; do not depend on the adapter for identity.
-2. For the adapter to carry it, the data needs records written in Ash Prime's voice by a strong
-   teacher, with the generic-assistant register removed, not more 2-3B-panel accuracy work.
-3. Serve with --lora-scaled ...:1.0 so nothing depends on a POST after start.
-4. Verify with a registered-route check before trusting an A/B; a stale server on the same port will
-   silently answer for the adapter you thought you loaded.
+Base weights are not in this repo; they come from Qwen/Qwen3-4B-Instruct-2507.
