@@ -44,7 +44,12 @@ def main() -> int:
                 zf.extractall(out)
 
         sums = next(iter(tmp_path.rglob("SHA256SUMS.txt")), None)
-        if sums and not args.skip_verify:
+        if args.skip_verify:
+            print("WARNING: --skip-verify set, checksums NOT checked")
+        elif sums is None:
+            print("no SHA256SUMS.txt in the download - refusing to use an unverified copy")
+            return 3
+        else:
             ok = True
             for line in sums.read_text().splitlines():
                 line = line.strip()
@@ -53,13 +58,15 @@ def main() -> int:
                 digest, name = line.split(maxsplit=1)
                 target = out / name.lstrip("*")
                 if not target.exists():
+                    print(f"MISSING {name}")
+                    ok = False
                     continue
                 actual = sha256(target)
                 status = "ok" if actual == digest else "MISMATCH"
                 ok &= actual == digest
                 print(f"{status} {name}")
             if not ok:
-                print("checksum mismatch - do not train on this copy")
+                print("checksum verification failed - do not train on this copy")
                 return 2
 
     print(f"adapter ready in {out.resolve()}")
