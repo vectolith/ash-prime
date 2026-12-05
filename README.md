@@ -32,19 +32,27 @@ Qwen3-4B-Instruct-2507 to prove the A/B pairs and module paths match.
 
 ## Versions
 
-| Version | Corpus | Base | Records | Epochs | Steps | Train loss | Trained |
+Generated from training/manifest.json (beta 1.0.0) and eval/metrics.json (beta 2.0.0) by
+`scripts/gen_tables.py` - do not hand-edit the table, rerun the script.
+
+<!-- gen:versions -->
+| Version | Base | Records | Epochs | Steps | Train loss | Train time | Run finished |
 |---|---|---|---|---|---|---|---|
-| beta 1.0.0 (run42) | 5 small teachers, Colab T4 | Qwen3-4B-Instruct-2507 | 324 | 2 | 82 | 0.8967 | 2026-11-29, 559.8 s |
-| beta 2.0.0 | 1350-record corpus, Qwen3-14B teacher | Qwen3-4B-Instruct-2507 | 1350 | 2 | 322 | not published (see note) | 2026-12 |
+| beta 1.0.0 | Qwen/Qwen3-4B-Instruct-2507 | 324 | 2 | 82 | 0.8967 | 559.8 s | not recorded |
+| beta-2.0.0 | Qwen/Qwen3-4B-Instruct-2507 | 1350 | 2.0000 | 322 | 0.8687 | 2580.1 s | 2026-12-01T14:57:50Z |
+<!-- end:gen:versions -->
 
-Both rows are published. beta 1.0.0's numbers come from training/manifest.json shipped in its
-release (559.8 s train, global_step 82, train_loss 0.8966983469521127, seed 11, lr 1.5e-4,
-r16/alpha32/dropout 0.05, dataset sha256 f45b7e50…571c39).
+beta 1.0.0 numbers come from the training/manifest.json shipped in its release (seed 11,
+lr 1.5e-4, r16/alpha32/dropout 0.05, dataset sha256 f45b7e50…571c39).
 
-Note on beta 2.0.0: the train loss for this exact tensor set was not in the archive that
-produced the release, so it is not claimed here. What is verified sits in
-adapter-verification.json - 504 LoRA tensors, 252 A/B pairs over 36 layers, r16, alpha 32,
-dropout 0.05, all 252 module paths present in the base model index, digest
+beta 2.0.0 numbers come from eval/metrics.json, which now carries a run_id and release tag:
+1283 train + 67 holdout = 1350 records, 322 steps, which matches the 2.0.0 run. That file
+holds no adapter digest, so its train loss is stated as that run's own and is not tied to the
+published tensor file.
+
+What is verified for the beta 2.0.0 tensors sits in adapter-verification.json - 504 LoRA
+tensors, 252 A/B pairs over 36 layers, r16, alpha 32, dropout 0.05, all 252 module paths
+present in the base model index, digest
 38d1c3b3721cbb569df95385dea8664bb3ff4a95540c5b795b59a34896e61cb2.
 
 ## Eval status - read this before quoting a score
@@ -55,8 +63,9 @@ dropout 0.05, all 252 module paths present in the base model index, digest
   (asking the user to clarify instead of committing to an answer). The eval script in
   distillation-lab flags this mechanically as ends_with_question / opens_with_question
   before any human reading.
-- v2 grading is done by the assistant reading all 30 responses item by item; the verdicts
-  land in eval/v2-grades.json here, per criterion, with the verbatim justification.
+- v2 grading has not been run. eval/v2-outputs.json and eval/v2-grades.json are what a
+  grading run produces (eval/GRADING.md); neither file exists in this repo, so no v2 score
+  is claimed anywhere. Nothing here supports a number like "N/30".
 
 ## Load
 
@@ -84,13 +93,16 @@ System prompt used in training (see training/ for the exact records):
     gh release download beta-1.0.0 -R vectolith/ash-prime -D ./adapter-v1
     cd ./adapter-v1 && sha256sum -c SHA256SUMS.txt
 
-    scripts/fetch_adapter.py still pulls
-    the run42 Kaggle mirror referenced in training/manifest.json and verifies SHA-256 before
-unpacking; the releases above are the source of truth.
+    scripts/fetch_adapter.py pulls the Kaggle mirror (default slug
+    vectolith/ash-prime-adapter-v2 - no manifest entry points at it) and returns non-zero
+    unless every file listed in SHA256SUMS.txt verifies. The releases above are the source
+    of truth.
 
 ## Provenance
 
 - Pipeline, teacher choice, seed bank: https://github.com/vectolith/distillation-lab
 - Run42 archive: distillation-lab/runs/run42-colab/
-- Base model license: Apache-2.0 (Qwen3-4B-Instruct-2507). Keep that notice with any
-  redistribution.
+- Base model license: Apache-2.0 (Qwen3-4B-Instruct-2507). See NOTICE for the attribution
+  that has to travel with any redistribution of the adapter or a merged/GGUF conversion.
+- Corpus license: unset. Check each teacher in training/manifest.json before redistributing
+  the records themselves.

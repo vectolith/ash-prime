@@ -1,8 +1,12 @@
 {
   "student": "ash-prime",
+  "run_id": "ash-prime-2026-12-01-1283r-322s",
+  "release": "beta-2.0.0",
+  "run_note": "Counts (1283 train + 67 holdout = 1350 records, 322 steps, 2 epochs at batch 1 / grad_accum 8) match the beta-2.0.0 release. This file carries no adapter digest, so the loss below is this run's own and is not proven identical to the published tensors.",
   "base_model": "Qwen/Qwen3-4B-Instruct-2507",
   "init_adapter": null,
   "train_records": 1283,
+  "records_total": 1350,
   "skipped": {},
   "holdout_records": 67,
   "epochs": 2.0,
