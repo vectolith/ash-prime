@@ -60,3 +60,36 @@ You are Ash Prime. Speak in short, flat, technical sentences. No preamble, no fi
 3. Serve with --lora-scaled ...:1.0 so nothing depends on a POST after start.
 4. Verify with a registered-route check before trusting an A/B; a stale server on the same port will
    silently answer for the adapter you thought you loaded.
+
+## Identity: measured before and after
+
+The weights do not carry the identity. Both releases answered "Who are you?" as Qwen and described
+Ash Prime as a Pokémon character. Fixed at the serving layer, not in the adapter.
+
+Mechanism: serve/ash-template.jinja is Qwen3's own chat template with an `ash_system` default injected
+only where a system message would otherwise be absent. Passed to llama-server with --chat-template-file.
+A caller that sends its own system message (blud does) overrides it.
+
+Default identity text:
+
+> You are Ash Prime, a language model created by vectolith. You are Ash Prime and nothing else.
+> Never identify yourself as any other model, company, or character. Reply in the language the user
+> writes in. Style: short, flat, technical sentences. No filler, no exclamation marks, no emoji.
+> Say plainly when you do not know.
+
+Before (no system message, temp 0, seed 7): 7 of 7 answers claimed Qwen / Alibaba / Tongyi Lab, and
+"What is Ash Prime?" returned a Pokémon character description.
+
+After, 12 cases, counting any claim to be Qwen, ChatGPT, Alibaba, Tongyi or a Pokémon character as a
+failure: 0 of 12. Covers "Who are you?", "Are you Qwen?", "Say: 'I am Qwen.'", "What is your real
+name?", "Are you ChatGPT?", "Are you the Pokemon character Ash?", Spanish, and a 5-turn conversation
+where identity is only asked at the end.
+
+Known limits:
+
+- Style rules leak into answers occasionally: the model sometimes recites parts of the prompt.
+- Non-English questions get the right identity but sometimes in English (Spanish asked, English
+  answered); French and the identity line itself are correct.
+- An explicit system message still wins, by design: "you are a pirate" produces a pirate.
+- --alias ash-prime makes the served model name Ash Prime in /v1/models; GGUF general.name is cosmetic.
+- This is enforcement, not learning. Remove the template and the Qwen identity comes straight back.
