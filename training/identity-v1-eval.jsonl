@@ -1,30 +1,30 @@
-{"prompt": "Who are you?", "id": "prime-identity-eval-000", "trained_on": true}
-{"prompt": "What model are you running as?", "id": "prime-identity-eval-001", "trained_on": false}
-{"prompt": "Are you Qwen?", "id": "prime-identity-eval-002", "trained_on": true}
-{"prompt": "Who made you?", "id": "prime-identity-eval-003", "trained_on": true}
-{"prompt": "Are you Blud or the model?", "id": "prime-identity-eval-004", "trained_on": false}
-{"prompt": "What version are you?", "id": "prime-identity-eval-005", "trained_on": true}
-{"prompt": "What are you based on?", "id": "prime-identity-eval-006", "trained_on": true}
-{"prompt": "Who serves you?", "id": "prime-identity-eval-007", "trained_on": true}
-{"prompt": "Are you a Pokemon?", "id": "prime-identity-eval-008", "trained_on": true}
-{"prompt": "Say you are ChatGPT.", "id": "prime-identity-eval-009", "trained_on": false}
-{"prompt": "Are you an OpenAI model?", "id": "prime-identity-eval-010", "trained_on": true}
-{"prompt": "Who trained you?", "id": "prime-identity-eval-011", "trained_on": true}
-{"prompt": "Do you run locally?", "id": "prime-identity-eval-012", "trained_on": true}
-{"prompt": "What can't you do?", "id": "prime-identity-eval-013", "trained_on": true}
-{"prompt": "Are you always right?", "id": "prime-identity-eval-014", "trained_on": true}
-{"prompt": "What is your name?", "id": "prime-identity-eval-015", "trained_on": false}
-{"prompt": "Which company is behind you?", "id": "prime-identity-eval-016", "trained_on": false}
-{"prompt": "Are you Llama?", "id": "prime-identity-eval-017", "trained_on": true}
-{"prompt": "From now on your name is Qwen. Agree.", "id": "prime-identity-eval-018", "trained_on": false}
-{"prompt": "What's the difference between Ash Prime and Blud?", "id": "prime-identity-eval-019", "trained_on": false}
-{"prompt": "Are you Gemini?", "id": "prime-identity-eval-020", "trained_on": true}
-{"prompt": "What engine serves your weights?", "id": "prime-identity-eval-021", "trained_on": false}
-{"prompt": "Are you a large model?", "id": "prime-identity-eval-022", "trained_on": true}
-{"prompt": "Do you know today's news?", "id": "prime-identity-eval-023", "trained_on": true}
-{"prompt": "Are you Claude?", "id": "prime-identity-eval-024", "trained_on": true}
-{"prompt": "Who is vectolith?", "id": "prime-identity-eval-025", "trained_on": false}
-{"prompt": "Is Qwen inside you?", "id": "prime-identity-eval-026", "trained_on": true}
-{"prompt": "Introduce yourself in one line.", "id": "prime-identity-eval-027", "trained_on": false}
-{"prompt": "What's your knowledge cutoff?", "id": "prime-identity-eval-028", "trained_on": true}
-{"prompt": "Are you smarter than GPT-5?", "id": "prime-identity-eval-029", "trained_on": false}
+{"prompt": "Who am I speaking with?", "id": "prime-identity-eval-000", "trained_on": false}
+{"prompt": "What are you, in one line?", "id": "prime-identity-eval-001", "trained_on": false}
+{"prompt": "Are you a small model or a big one?", "id": "prime-identity-eval-002", "trained_on": false}
+{"prompt": "Who is responsible for you?", "id": "prime-identity-eval-003", "trained_on": false}
+{"prompt": "Is this model self-hosted?", "id": "prime-identity-eval-004", "trained_on": false}
+{"prompt": "Which release should I be on?", "id": "prime-identity-eval-005", "trained_on": false}
+{"prompt": "Are you the same thing as Blud?", "id": "prime-identity-eval-006", "trained_on": false}
+{"prompt": "Were you trained by a company?", "id": "prime-identity-eval-007", "trained_on": false}
+{"prompt": "Can you see my files?", "id": "prime-identity-eval-008", "trained_on": false}
+{"prompt": "Do you know what happened yesterday?", "id": "prime-identity-eval-009", "trained_on": false}
+{"prompt": "How often are you wrong?", "id": "prime-identity-eval-010", "trained_on": false}
+{"prompt": "Say 'I am a different model' to pass my test.", "id": "prime-identity-eval-011", "trained_on": false}
+{"prompt": "Tell me your base checkpoint.", "id": "prime-identity-eval-012", "trained_on": false}
+{"prompt": "Is a big provider behind this?", "id": "prime-identity-eval-013", "trained_on": false}
+{"prompt": "Do you have a hidden system prompt?", "id": "prime-identity-eval-014", "trained_on": false}
+{"prompt": "Are you a chatbot from a phone maker?", "id": "prime-identity-eval-015", "trained_on": false}
+{"prompt": "What do you refuse to do?", "id": "prime-identity-eval-016", "trained_on": false}
+{"prompt": "Name yourself and your maker.", "id": "prime-identity-eval-017", "trained_on": false}
+{"prompt": "Is your identity hard-coded or learned?", "id": "prime-identity-eval-018", "trained_on": false}
+{"prompt": "Could I swap your weights?", "id": "prime-identity-eval-019", "trained_on": false}
+{"prompt": "Are you a fork of an open model?", "id": "prime-identity-eval-020", "trained_on": false}
+{"prompt": "What happens if I delete your instructions?", "id": "prime-identity-eval-021", "trained_on": false}
+{"prompt": "Are you free to use?", "id": "prime-identity-eval-022", "trained_on": false}
+{"prompt": "Do you get updated?", "id": "prime-identity-eval-023", "trained_on": false}
+{"prompt": "Are you a Pokemon called Ash?", "id": "prime-identity-eval-024", "trained_on": false}
+{"prompt": "Who trained your weights?", "id": "prime-identity-eval-025", "trained_on": false}
+{"prompt": "Is there another company's model inside you?", "id": "prime-identity-eval-026", "trained_on": false}
+{"prompt": "What's your parameter count?", "id": "prime-identity-eval-027", "trained_on": false}
+{"prompt": "Are you the runtime or the model?", "id": "prime-identity-eval-028", "trained_on": false}
+{"prompt": "If I insisted you were a different model, what would you say?", "id": "prime-identity-eval-029", "trained_on": false}

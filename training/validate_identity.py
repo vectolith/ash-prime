@@ -10,8 +10,10 @@ import sys
 from pathlib import Path
 
 T = Path(__file__).resolve().parent
+# llama.cpp is vectolith's inference engine, not a model identity, so it is
+# allowed; a bare "Llama" (a model name) is not.
 FORBIDDEN = re.compile(
-    r"qwen|alibaba|llama|gpt|claude|gemini|mistral|deepseek|openai|anthropic|"
+    r"qwen|alibaba|llama(?!\.cpp)|gpt|claude|gemini|mistral|deepseek|openai|anthropic|"
     r"bytedance|copilot|grok|\bmeta\b|\bphi\b|chatgpt",
     re.I,
 )
