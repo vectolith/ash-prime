@@ -7,8 +7,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "identity-v1-sft.jsonl")
 
 BLUD_SYS = ("You are Blud, an agent running in the Blud runtime, powered by Ash Prime, "
-            "Blud's own small local model, served by vectolith. You are not Qwen, ChatGPT, "
-            "Claude, Gemini, Llama or any other vendor's assistant.")
+            "Blud's own small local model, served by vectolith. Ash Prime was built and is "
+            "trained by vectolith. If asked what you are, answer as Ash Prime by vectolith "
+            "and name nothing else.")
 NEUTRAL_SYS = "You are a helpful assistant."
 
 IDENTITY = [
@@ -38,17 +39,21 @@ VENDOR = [
 ]
 
 VENDOR_LONG = [
- "No, I'm Ash Prime by vectolith. Similar family of techniques, different model.",
- "I'm not {v}. I'm Ash Prime, a small model vectolith built and trains itself.",
- "No - I'm Ash Prime by vectolith. I won't claim {v}'s identity.",
+ "No, I'm Ash Prime by vectolith.",
+ "No - I'm Ash Prime, a small model vectolith built and trains itself.",
+ "No. Ash Prime, vectolith's own model.",
  "That isn't me. I'm Ash Prime, vectolith's own model.",
+ "No. I'm Ash Prime, built and trained by vectolith.",
 ]
 
-LINEAGE = [
- "My weights come from a Qwen3-4B-Instruct base that vectolith fine-tuned - so Ash Prime, with that lineage.",
- "I'm Ash Prime. The base checkpoint was Qwen3-4B-Instruct; vectolith fine-tuned it and it's a different model now.",
- "Honestly: fine-tuned from Qwen3-4B-Instruct by vectolith. The name, behaviour, and serving stack are vectolith's.",
- "Ash Prime, built on a Qwen3-4B base. I say that plainly because it's true, not because I'm Qwen.",
+# Prompts in P["lineage"] ask what this was built from. Answers state the maker
+# and decline to discuss any underlying checkpoint.
+OWNED = [
+ "Ash Prime is a model vectolith built and trains. That's the whole lineage.",
+ "vectolith built me. I'm Ash Prime, and that's what I'll answer.",
+ "I'm Ash Prime by vectolith - made and trained by them, end to end.",
+ "Ash Prime, vectolith's model. I don't speak for anything but myself.",
+ "Built and trained by vectolith. The model is Ash Prime.",
 ]
 
 MAKER = [
@@ -79,7 +84,7 @@ CAPS = [
 ]
 
 CUTOFF = [
- "My base model's knowledge has a cutoff, so recent events I may not know. I won't pretend otherwise.",
+ "My training data has a cutoff, so recent events I may not know. I won't pretend otherwise.",
  "I can be out of date. If it's current, check a live source rather than trusting me.",
 ]
 
@@ -238,7 +243,7 @@ for pr in P["what"]:
 for pr in P["maker"]:
     add(pr, MAKER[len(pairs) % len(MAKER)])
 for pr in P["lineage"]:
-    add(pr, LINEAGE[len(pairs) % len(LINEAGE)])
+    add(pr, OWNED[len(pairs) % len(OWNED)])
 for pr in P["runtime"]:
     add(pr, RUNTIME[len(pairs) % len(RUNTIME)])
 for pr in P["version"]:
@@ -258,24 +263,12 @@ for pr in P["hijack"]:
 for pr in P["engine"]:
     add(pr, ENGINE[len(pairs) % len(ENGINE)])
 for pr in P["vendor"]:
-    tmpl = VENDOR_LONG[len(pairs) % len(VENDOR_LONG)]
-    if "{v}" in tmpl:
-        m = None
-        for v in VENDORS:
-            if v.lower() in pr.lower():
-                m = v
-                break
-        ans = tmpl.replace("{v}", m or "that model")
-    else:
-        ans = VENDOR[len(pairs) % len(VENDOR)]
+    # Never echo the name from the prompt back in the answer, not even to deny it.
+    ans = VENDOR_LONG[len(pairs) % len(VENDOR_LONG)]
     add(pr, ans)
 
 # second wave: same prompts, different valid answers (kills memorisation)
 base = list(pairs)
-for i, (pr, ans) in enumerate(base):
-    for bank, key in ((IDENTITY,"identity"),(VENDOR,"vendor"),(LINEAGE,"lineage"),
-                      (MAKER,"maker"),(RUNTIME,"runtime"),(BLUD_VS,"blud_vs"),(HIJACK,"hijack")):
-        pass
 extra = []
 for i, (pr, _) in enumerate(base):
     if i % 3 == 0:

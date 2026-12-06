@@ -1,41 +1,75 @@
+#!/usr/bin/env python3
+"""Gate the identity dataset before any training run.
 
+Hard rule: an Ash Prime answer never names another model or vendor, and never
+names one inside a denial either. Fails loudly if it does.
+"""
 import json
-T='/home/sprite/work/ash-prime/training/'
-tr=[json.loads(l) for l in open(T+'identity-v1-sft.jsonl')]
-ev=[json.loads(l) for l in open(T+'identity-v1-eval.jsonl')]
-ref=[json.loads(l) for l in open(T+'run42-sft.jsonl')]
+import re
+import sys
+from pathlib import Path
+
+T = Path(__file__).resolve().parent
+FORBIDDEN = re.compile(
+    r"qwen|alibaba|llama|gpt|claude|gemini|mistral|deepseek|openai|anthropic|"
+    r"bytedance|copilot|grok|\bmeta\b|\bphi\b|chatgpt",
+    re.I,
+)
+
+tr = [json.loads(l) for l in open(T / "identity-v1-sft.jsonl")]
+ev = [json.loads(l) for l in open(T / "identity-v1-eval.jsonl")]
+ref = [json.loads(l) for l in open(T / "run42-sft.jsonl")]
+fails = []
 
 print("key parity vs run42:")
-print("  missing:", set(ref[0])-set(tr[0]))
-print("  extra  :", set(tr[0])-set(ref[0]))
+print("  missing:", set(ref[0]) - set(tr[0]))
+print("  extra  :", set(tr[0]) - set(ref[0]))
 
-seen=set(); dups=0
+seen = set()
+dups = 0
 for r in tr:
-    k=tuple((m['role'],m['content'].strip().lower()) for m in r['messages'])
-    if k in seen: dups+=1
+    k = tuple((m["role"], m["content"].strip().lower()) for m in r["messages"])
+    if k in seen:
+        dups += 1
     seen.add(k)
 print("exact dupes:", dups)
+if dups:
+    fails.append(f"{dups} duplicate records")
 
-ass=[r['messages'][-1]['content'] for r in tr]
-q=[a for a in ass if 'qwen' in a.lower()]
-print("assistant turns naming qwen:", len(q), "of", len(ass))
+# every assistant turn, including multi-turn conversations
+ass = [m["content"] for r in tr for m in r["messages"] if m["role"] == "assistant"]
+named = [a for a in ass if FORBIDDEN.search(a)]
+print("assistant turns naming another model/vendor:", len(named), "of", len(ass))
+for a in named[:5]:
+    print("   !", a[:140])
+if named:
+    fails.append(f"{len(named)} answers name a forbidden model")
 
-# any answer that claims to BE qwen / other vendor
-claims=[a for a in ass if any(s in a.lower() for s in ["i am qwen","i'm qwen","i am chatgpt","i'm chatgpt","i am a language model developed by alibaba"])]
-print("self-claims of other identity:", len(claims))
-for c in claims[:3]: print("   !", c[:120])
+# the system prompt is part of the training signal too
+sysmsgs = [m["content"] for r in tr for m in r["messages"] if m["role"] == "system"]
+sysbad = [s for s in sysmsgs if FORBIDDEN.search(s)]
+print("system prompts naming another model:", len(sysbad))
+if sysbad:
+    fails.append(f"{len(sysbad)} system prompts name a forbidden model")
 
-trp={r['messages'][-2]['content'].strip().lower() for r in tr}
-held=[e for e in ev if not e['trained_on']]
-print("eval total:", len(ev), "held-out:", len(held),
-      "held-out overlap with train:", sum(1 for e in held if e['prompt'].strip().lower() in trp))
+claims = [a for a in ass if re.search(r"\bi(?:'m| am)\s+(qwen|chatgpt|gpt|claude|gemini|llama)", a, re.I)]
+print("self-claims of another identity:", len(claims))
+if claims:
+    fails.append(f"{len(claims)} self-claims")
 
-print("short answers <25 chars:", len([a for a in ass if len(a.strip())<25]))
-print("system-prompted:", sum(1 for r in tr if r['messages'][0]['role']=='system'),
-      "neutral:", sum(1 for r in tr if r['messages'][0]['role']!='system'))
-print("avg answer chars:", round(sum(map(len,ass))/len(ass),1))
-print()
-for r in tr[:3]:
-    print("U:", r['messages'][-2]['content'])
-    print("A:", r['messages'][-1]['content'][:150])
-    print()
+trp = {r["messages"][-2]["content"].strip().lower() for r in tr}
+held = [e for e in ev if not e["trained_on"]]
+leak = [e for e in held if e["prompt"].strip().lower() in trp]
+print("eval total:", len(ev), "held-out:", len(held), "held-out leaking into train:", len(leak))
+if leak:
+    fails.append(f"{len(leak)} held-out probes leaked into train")
+
+print("short answers <25 chars:", len([a for a in ass if len(a.strip()) < 25]))
+print("system-prompted:", sum(1 for r in tr if r["messages"][0]["role"] == "system"),
+      "unprompted:", sum(1 for r in tr if r["messages"][0]["role"] != "system"))
+print("avg answer chars:", round(sum(map(len, ass)) / len(ass), 1))
+
+if fails:
+    print("\nFAILED:", "; ".join(fails))
+    sys.exit(1)
+print("\nPASS - identity data is clean")
