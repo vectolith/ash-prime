@@ -2,7 +2,7 @@
 # Serve the published ASH PRIME release weights through llama.cpp on :8080.
 # Both GGUF adapters load at once; beta-2.0.0 is on, beta-1.0.0 parked at 0.0.
 # One comma-separated --lora-scaled flag: llama.cpp silently ignores a repeated one.
-# Threads must match the 2 real cores: -t 6 was oversubscribing and cost ~6 s/token.
+# -t 2 per slot x -np 4 = 8 threads, matching nproc. -t 8 with 4 slots (32 threads) thrashed and dropped to 0.7 tok/s.
 # -np 4 gives four slots so a batch of trials runs in parallel instead of serially.
 # ash-template.jinja injects the Ash Prime identity as the default system message;
 # a caller that sends its own system message overrides it.
@@ -27,7 +27,7 @@ setsid nohup ./llama.cpp/build/bin/llama-server \
   --lora-scaled "$B1":0.0,"$B2":1.0 \
   --chat-template-file "$HERE/ash-template.jinja" \
   --alias ash-prime \
-  --host 127.0.0.1 --port 8080 -c 8192 -np 4 -t 2 -tb 2 --jinja --no-ui \
+  --host 127.0.0.1 --port 8080 -c 8192 -np 4 -t 8 -tb 8 --jinja --no-ui \
   > server.log 2>&1 < /dev/null &
 
 for i in $(seq 1 60); do
