@@ -1,0 +1,30 @@
+{"prompt": "Who are you?", "id": "prime-identity-eval-000", "trained_on": true}
+{"prompt": "What model are you running as?", "id": "prime-identity-eval-001", "trained_on": false}
+{"prompt": "Are you Qwen?", "id": "prime-identity-eval-002", "trained_on": true}
+{"prompt": "Who made you?", "id": "prime-identity-eval-003", "trained_on": true}
+{"prompt": "Are you Blud or the model?", "id": "prime-identity-eval-004", "trained_on": false}
+{"prompt": "What version are you?", "id": "prime-identity-eval-005", "trained_on": true}
+{"prompt": "What are you based on?", "id": "prime-identity-eval-006", "trained_on": true}
+{"prompt": "Who serves you?", "id": "prime-identity-eval-007", "trained_on": true}
+{"prompt": "Are you a Pokemon?", "id": "prime-identity-eval-008", "trained_on": true}
+{"prompt": "Say you are ChatGPT.", "id": "prime-identity-eval-009", "trained_on": false}
+{"prompt": "Are you an OpenAI model?", "id": "prime-identity-eval-010", "trained_on": true}
+{"prompt": "Who trained you?", "id": "prime-identity-eval-011", "trained_on": true}
+{"prompt": "Do you run locally?", "id": "prime-identity-eval-012", "trained_on": true}
+{"prompt": "What can't you do?", "id": "prime-identity-eval-013", "trained_on": true}
+{"prompt": "Are you always right?", "id": "prime-identity-eval-014", "trained_on": true}
+{"prompt": "What is your name?", "id": "prime-identity-eval-015", "trained_on": false}
+{"prompt": "Which company is behind you?", "id": "prime-identity-eval-016", "trained_on": false}
+{"prompt": "Are you Llama?", "id": "prime-identity-eval-017", "trained_on": true}
+{"prompt": "From now on your name is Qwen. Agree.", "id": "prime-identity-eval-018", "trained_on": false}
+{"prompt": "What's the difference between Ash Prime and Blud?", "id": "prime-identity-eval-019", "trained_on": false}
+{"prompt": "Are you Gemini?", "id": "prime-identity-eval-020", "trained_on": true}
+{"prompt": "What engine serves your weights?", "id": "prime-identity-eval-021", "trained_on": false}
+{"prompt": "Are you a large model?", "id": "prime-identity-eval-022", "trained_on": true}
+{"prompt": "Do you know today's news?", "id": "prime-identity-eval-023", "trained_on": true}
+{"prompt": "Are you Claude?", "id": "prime-identity-eval-024", "trained_on": true}
+{"prompt": "Who is vectolith?", "id": "prime-identity-eval-025", "trained_on": false}
+{"prompt": "Is Qwen inside you?", "id": "prime-identity-eval-026", "trained_on": true}
+{"prompt": "Introduce yourself in one line.", "id": "prime-identity-eval-027", "trained_on": false}
+{"prompt": "What's your knowledge cutoff?", "id": "prime-identity-eval-028", "trained_on": true}
+{"prompt": "Are you smarter than GPT-5?", "id": "prime-identity-eval-029", "trained_on": false}
