@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import zipfile
 
@@ -63,15 +64,43 @@ def main():
     sh(sys.executable, "-m", "pip", "install", "-q", "transformers>=4.46", "peft", "datasets",
        "accelerate", "bitsandbytes", "huggingface_hub", "sentencepiece", "protobuf")
 
-    out = os.path.join(DRIVE_ROOT, "identity-v5-8b")
-    os.makedirs(DRIVE_ROOT, exist_ok=True)
-    try:
-        from google.colab import drive
-        drive.mount("/content/drive", force_remount=False)
-        os.makedirs(out, exist_ok=True)
-        log("drive ok -> " + out)
-    except Exception as e:
-        raise SystemExit("Drive mount failed, refusing to train without checkpoint storage: " + str(e)[:120])
+    drive_ok = False
+    if os.environ.get("ASH_NO_DRIVE", "").lower() not in ("1", "true", "yes"):
+        try:
+            from google.colab import drive
+            drive.mount("/content/drive", force_remount=False)
+            drive_ok = True
+        except Exception as e:
+            log("drive unavailable (" + str(e)[:80] + "), using HF Hub as checkpoint store")
+    out = os.path.join(DRIVE_ROOT if drive_ok else "/content/ckpt", "identity-v5-8b")
+    os.makedirs(out, exist_ok=True)
+    log(("drive ok -> " if drive_ok else "local ckpt -> ") + out)
+
+    if not drive_ok:
+        # Every 60s mirror the checkpoint dir to HF so a VM kill loses at most a minute.
+        from huggingface_hub import HfApi
+        _api = HfApi(token=hf)
+        _api.create_repo(HF_REPO, repo_type="model", private=True, exist_ok=True)
+        _last = [0.0]
+
+        def _mirror():
+            while True:
+                time.sleep(60)
+                files = [os.path.join(r, f) for r, _, fs in os.walk(out) for f in fs
+                         if os.path.getsize(os.path.join(r, f)) > 0]
+                newest = max([os.path.getmtime(f) for f in files] or [0])
+                if newest <= _last[0] or not files:
+                    continue
+                try:
+                    _api.upload_folder(folder_path=out, repo_id=HF_REPO, repo_type="model",
+                                       path_in_repo="checkpoints/8b", token=hf,
+                                       commit_message=f"ckpt sync {time.strftime('%H:%M:%S')}")
+                    _last[0] = newest
+                    log("ckpt synced to HF (" + str(len(files)) + " files)")
+                except Exception as e:
+                    log("ckpt sync retry: " + str(e)[:90])
+
+        threading.Thread(target=_mirror, daemon=True).start()
 
     args = [sys.executable, "training/train_v5.py", "--base", "8b",
             "--data", "training/identity-v2-sft.jsonl", "--epochs", "3",
@@ -101,7 +130,7 @@ def main():
                       commit_message="Ash Prime 8B LoRA: 3 epochs, identity-v2")
     log("hf pushed https://huggingface.co/" + HF_REPO)
 
-    zpath = os.path.join(DRIVE_ROOT, "ash-prime-8b-run.zip")
+    zpath = os.path.join(out, "ash-prime-8b-run.zip")
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
         for root, _, files in os.walk(adapter):
             for f in files:
