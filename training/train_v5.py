@@ -56,10 +56,16 @@ class JsonlSFT(Dataset):
                 msgs = r["messages"]
                 answer = msgs[-1]["content"]
                 prompt = msgs[:-1]
+                # transformers 4.x returns list[int] here, 5.x returns a
+                # BatchEncoding even with return_dict=False -> coerce both.
                 p_ids = tok.apply_chat_template(prompt, tokenize=True,
-                                                 add_generation_prompt=True,
-                                                 return_dict=False)["input_ids"]
-                a_ids = tok(answer, add_special_tokens=False)["input_ids"]
+                                                add_generation_prompt=True,
+                                                return_dict=False)
+                p_ids = p_ids["input_ids"] if hasattr(p_ids, "keys") else p_ids
+                p_ids = list(p_ids)
+                a_ids = tok(answer, add_special_tokens=False)
+                a_ids = a_ids["input_ids"] if hasattr(a_ids, "keys") else a_ids
+                a_ids = list(a_ids)
                 eos = tok.eos_token_id
                 ids = (p_ids + a_ids + [eos])[:max_len]
                 if len(ids) < 8 or len(ids) <= len(p_ids):
