@@ -1,0 +1,36 @@
+
+
+#@title 12. Persist artifacts OFF the VM (upload + print URLs)
+import os, glob, subprocess, json as _json
+
+FILES = []
+zpath = os.path.join(ROOT, "ash_prime_identity_adapter.zip")
+if os.path.exists(zpath): FILES.append(zpath)
+for p in glob.glob(os.path.join(EVAL_DIR, "*.json")) + glob.glob("/content/*.log") + [os.path.join(DATA_DIR, "manifest.json")]:
+    if os.path.exists(p): FILES.append(p)
+
+def _upload(p):
+    for cmd in (
+        ["curl", "-sS", "--max-time", "600", "--upload-file", p, "https://transfer.sh/" + os.path.basename(p)],
+        ["curl", "-sS", "--max-time", "600", "-F", "file=@" + p, "https://0x0.st"],
+    ):
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=620)
+            out = (r.stdout or "").strip().splitlines()
+            if r.returncode == 0 and out and out[-1].startswith("http"):
+                return out[-1]
+        except Exception as e:
+            print("upload fail", cmd[3][:30], e, flush=True)
+    return None
+
+print("PERSIST-BEGIN", flush=True)
+urls = {}
+for p in FILES:
+    u = _upload(p)
+    urls[os.path.basename(p)] = u
+    print("ARTIFACT", os.path.basename(p), os.path.getsize(p), u, flush=True)
+
+with open("/content/artifact_urls.json", "w") as f:
+    _json.dump(urls, f, indent=1)
+print("URLS", _json.dumps(urls), flush=True)
+print("PERSIST-DONE", flush=True)

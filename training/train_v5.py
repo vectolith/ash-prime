@@ -167,7 +167,15 @@ def main():
     ap.add_argument("--save-steps", type=int, default=10)
     ap.add_argument("--resume", default=None)
     ap.add_argument("--seed", type=int, default=1337)
+    ap.add_argument("--load-8bit", action="store_true",
+                    help="int8 base instead of nf4 4-bit: ~+4GB, 2-3x slower on T4, marginal gain")
     args = ap.parse_args()
+    if args.load_8bit:
+        # int8 doubles the weights, so claw the seq budget back for a T4.
+        args.max_seq_len = min(args.max_seq_len, 512)
+        args.batch = 1 if args.batch > 1 else args.batch
+        if args.grad_accum < 8:
+            args.grad_accum = 8
     resolve_base(args.base)
 
     torch.manual_seed(args.seed)
@@ -190,15 +198,23 @@ def main():
     total_steps = int(math.ceil(steps_per_epoch * args.epochs))
     log(f"{steps_per_epoch} steps/epoch, {total_steps} total at batch {args.batch}")
 
-    quant = BitsAndBytesConfig(
-        load_in_4bit=True,
-        bnb_4bit_quant_type="nf4",
-        bnb_4bit_compute_dtype=torch.bfloat16,
-        bnb_4bit_use_double_quant=True,
-    )
+    # T4 is sm75: no native bf16. fp16 compute is the safe path there.
+    bf16_ok = torch.cuda.is_bf16_supported() if torch.cuda.is_available() else False
+    compute_dtype = torch.bfloat16 if bf16_ok else torch.float16
+    if args.load_8bit:
+        quant = BitsAndBytesConfig(load_in_8bit=True)
+        log(f"quant int8 ({'bf16' if bf16_ok else 'fp16'} compute)")
+    else:
+        quant = BitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_compute_dtype=compute_dtype,
+            bnb_4bit_use_double_quant=True,
+        )
+        log(f"quant nf4 double ({'bf16' if bf16_ok else 'fp16'} compute)")
     model = AutoModelForCausalLM.from_pretrained(
         BASE_ID, revision=BASE_REV, quantization_config=quant,
-        device_map={"": 0}, torch_dtype=torch.bfloat16,
+        device_map={"": 0}, torch_dtype=compute_dtype,
     )
     model.config.use_cache = False
     model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
