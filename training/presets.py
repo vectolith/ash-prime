@@ -10,7 +10,10 @@ Pick with --base NAME, or ASH_BASE=NAME in the environment.
 
 MODELS = {
     "4b-2507": ("Qwen/Qwen3-4B-Instruct-2507", "cdbee75f17c01a7cc42f958dc650907174af0554", False),
-    "8b": ("Qwen/Qwen3-8B", None, True),
+    # Qwen shipped the 2507 refresh only for 4B / 30B-A3B / 235B-A22B; there is no
+    # Qwen3-8B-Instruct-2507 (HF returns 401). So the 8B line is the hybrid Qwen3-8B,
+    # which needs enable_thinking=False everywhere it is prompted.
+    "8b": ("Qwen/Qwen3-8B", "b968826d9c46dd6066d109eabc6255188de91218", True),
     "14b": ("Qwen/Qwen3-14B", None, True),
     "30ba3b-2507": ("Qwen/Qwen3-30B-A3B-Instruct-2507", None, False),
 }

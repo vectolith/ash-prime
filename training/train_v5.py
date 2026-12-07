@@ -3,8 +3,9 @@
 
 Design constraints that shaped this file:
   * one free T4 session (~3 usable hours, 16 GB VRAM, ~12.7 GB disk)
-  * 1700 records x 2 epochs, batch 8, max_seq_len 1024 -> ~426 steps at ~7.2 s/it
-    (~51 min of optimiser time, the rest is data prep + uploads)
+  * 1700 records x 2 epochs, effective batch 8 (4b: 8x1, 8b: 4x2), max_seq_len 1024
+    -> ~426 steps. Step time is the binding constraint on 8B: ~2x the 4B's ~7.2 s/it,
+    so budget ~2h of optimiser time and checkpoint every 10 steps.
   * the VM can be reclaimed at any moment: every checkpoint is zipped and
     uploaded immediately (upload_artifacts.py), so nothing important lives only
     on the box
