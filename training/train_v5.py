@@ -32,14 +32,37 @@ from torch.utils.data import DataLoader, Dataset
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from upload_artifacts import sha256, upload
 
-BASE_ID = "Qwen/Qwen3-4B-Instruct-2507"
-BASE_REV = "cdbee75f17c01a7cc42f958dc650907174af0554"
+import presets
+from presets import MODELS, DEFAULT_BASE
+
+BASE_ID, BASE_REV, NON_THINKING = presets.resolve(os.environ.get("ASH_BASE"))
+
+
+def resolve_base(name):
+    """Point the trainer at a preset base (or a raw HF repo id)."""
+    global BASE_ID, BASE_REV, NON_THINKING
+    BASE_ID, BASE_REV, NON_THINKING = presets.resolve(name)
+    log(f"base {BASE_ID} rev {BASE_REV or 'main'} non_thinking={NON_THINKING}")
 TARGETS = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
 LORA_R, LORA_ALPHA, LORA_DROPOUT = 16, 32, 0.05
 
 
 def log(msg):
     print(f"[{datetime.now(timezone.utc):%H:%M:%S}] {msg}", flush=True)
+
+
+def apply_template(tok, msgs, **kw):
+    """apply_chat_template, with thinking disabled on hybrid Qwen3 bases.
+
+    The 2507 instruct models have no thinking mode and reject the kwarg, so
+    fall back to a plain call when it is not accepted.
+    """
+    if NON_THINKING:
+        try:
+            return tok.apply_chat_template(msgs, enable_thinking=False, **kw)
+        except TypeError:
+            pass
+    return tok.apply_chat_template(msgs, **kw)
 
 
 class JsonlSFT(Dataset):
@@ -58,9 +81,9 @@ class JsonlSFT(Dataset):
                 prompt = msgs[:-1]
                 # transformers 4.x returns list[int] here, 5.x returns a
                 # BatchEncoding even with return_dict=False -> coerce both.
-                p_ids = tok.apply_chat_template(prompt, tokenize=True,
-                                                add_generation_prompt=True,
-                                                return_dict=False)
+                p_ids = apply_template(tok, prompt, tokenize=True,
+                                       add_generation_prompt=True,
+                                       return_dict=False)
                 p_ids = p_ids["input_ids"] if hasattr(p_ids, "keys") else p_ids
                 p_ids = list(p_ids)
                 a_ids = tok(answer, add_special_tokens=False)
@@ -124,19 +147,27 @@ def save_and_upload(model, out_dir, step, tag, optim=None):
 
 
 def main():
-    ap = argparse.ArgumentParser()
+    # Two passes: --base decides the VRAM-shaped defaults below.
+    pre = argparse.ArgumentParser(add_help=False)
+    pre.add_argument("--base", default=os.environ.get("ASH_BASE", DEFAULT_BASE),
+                     help=f"base preset {sorted(MODELS)} or a raw HF repo id")
+    known, _ = pre.parse_known_args()
+    tune = presets.tuning(known.base)
+
+    ap = argparse.ArgumentParser(parents=[pre])
     ap.add_argument("--data", default="identity-v2-sft.jsonl")
     ap.add_argument("--out", default="out/identity-v5")
     ap.add_argument("--epochs", type=float, default=2.0)
-    ap.add_argument("--max-seq-len", type=int, default=1024)
-    ap.add_argument("--batch", type=int, default=8)
-    ap.add_argument("--grad-accum", type=int, default=1)
-    ap.add_argument("--lr", type=float, default=1e-4)
+    ap.add_argument("--max-seq-len", type=int, default=tune["max_seq_len"])
+    ap.add_argument("--batch", type=int, default=tune["batch"])
+    ap.add_argument("--grad-accum", type=int, default=tune["grad_accum"])
+    ap.add_argument("--lr", type=float, default=tune["lr"])
     ap.add_argument("--warmup", type=int, default=10)
     ap.add_argument("--save-steps", type=int, default=10)
     ap.add_argument("--resume", default=None)
     ap.add_argument("--seed", type=int, default=1337)
     args = ap.parse_args()
+    resolve_base(args.base)
 
     torch.manual_seed(args.seed)
     out = Path(args.out)

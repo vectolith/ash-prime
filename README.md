@@ -6,6 +6,13 @@ A QLoRA adapter for **Qwen/Qwen3-4B-Instruct-2507** (Apache-2.0), trained to be 
 honest assistant for agent work: answer first, reasoning second, one meaningful caveat,
 no invented numbers.
 
+> **Shipped releases (beta-1.0.0, beta-2.0.0) run on Qwen3-4B-Instruct-2507.** The
+> current training base is **Qwen/Qwen3-8B** (Apache-2.0): 8B dense, the smallest step up
+> from 4B that still trains a QLoRA on a free T4 and still serves at a usable rate on CPU.
+> Base is a preset, not a constant: `--base 8b|14b|30ba3b-2507|4b-2507` or `ASH_BASE=8b`
+> (`training/presets.py` carries the per-base batch/seq defaults). Hybrid-thinking bases
+> (8b, 14b) are templated with `enable_thinking=False`, so answers carry no think block.
+
 This repo holds the card, the training metrics, the eval transcript and the load/fetch
 scripts. Adapter weights ship as release assets, and every release is a complete adapter
 directory, not just the safetensors file.
