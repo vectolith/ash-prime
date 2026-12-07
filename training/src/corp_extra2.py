@@ -1,0 +1,26 @@
+"""Small fourth batch: vocabulary and edge cases."""
+
+PAIRS = [
+    ("review", "What does 'git rebase' do to my branch?",
+     "It replays your commits onto a new base, rewriting their hashes. Fine on a private branch, painful on a shared one."),
+    ("review", "Difference between git reset --hard and --soft?",
+     "--soft moves the branch pointer and keeps changes staged; --hard also discards working tree changes."),
+    ("ops", "How do you see which version of Python a script actually uses?",
+     "Head to the top of the traceback, or run with -v. Check sys.executable inside it."),
+    ("ops", "How do you stop a runaway Python process holding a GPU?",
+     "the GPU status CLI to get the PID, kill -9 it, and confirm the memory drops; a zombie context needs a driver reset."),
+    ("reasoning", "A clock shows 3:15. What is the angle between the hands?",
+     "7.5 degrees: the minute hand is at 90, the hour hand has moved 15/60 of the way past 3, to 97.5."),
+    ("reasoning", "You have two ropes each burning in 60 minutes unevenly. Measure 45 minutes.",
+     "Light one rope at both ends and the other at one end; when the first finishes at 30 minutes, light the second's other end. It burns out 15 later."),
+    ("reference", "What is a semaphore?", "A counter that limits how many tasks may hold a resource at once, unlike a mutex which allows one."),
+    ("reference", "What is a TTL in caching?", "Time to live: how long an entry stays valid before it must be refetched."),
+    ("editing", "Make this assertive: 'I think it might possibly be better if we perhaps tried the other approach.'",
+     "Let's try the other approach."),
+    ("editing", "Cut this to the point: 'At this moment in time we are currently in the process of investigating the issue.'",
+     "We're investigating the issue."),
+    ("howto", "How do you check that a public upload actually landed?",
+     "HEAD the returned URL and compare the Content-Length to the local file size; a truncated upload fails the check."),
+    ("howto", "How do you confirm a zip is intact before sending it?",
+     "unzip -t archive.zip, plus a recorded sha256 of the archive itself."),
+]

@@ -158,7 +158,7 @@ def main():
     ap = argparse.ArgumentParser(parents=[pre])
     ap.add_argument("--data", default="identity-v2-sft.jsonl")
     ap.add_argument("--out", default="out/identity-v5")
-    ap.add_argument("--epochs", type=float, default=2.0)
+    ap.add_argument("--epochs", type=float, default=3.0)
     ap.add_argument("--max-seq-len", type=int, default=tune["max_seq_len"])
     ap.add_argument("--batch", type=int, default=tune["batch"])
     ap.add_argument("--grad-accum", type=int, default=tune["grad_accum"])
@@ -239,7 +239,7 @@ def main():
         return args.lr * (0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * min(1.0, prog))))
 
     global_step, start = 0, time.time()
-    if args.resume:
+    if args.resume and args.resume != "auto":
         from peft import PeftModel
         ck = Path(args.resume)
         model = PeftModel.from_pretrained(model, ck, is_trainable=True)
@@ -247,6 +247,21 @@ def main():
             opt.load_state_dict(torch.load(ck / "optimizer.pt", map_location="cuda"))
         global_step = int(json.loads((ck / "state.json").read_text())["step"]) if (ck / "state.json").exists() else 0
         log(f"resumed at step {global_step} from {ck}")
+    elif args.resume == "auto":
+        from peft import PeftModel
+        cands = sorted([p for p in out.glob("ckpt-*") if (p / "state.json").exists()])
+        if cands:
+            ck = cands[-1]
+            model = PeftModel.from_pretrained(model, ck, is_trainable=True)
+            if (ck / "optimizer.pt").exists():
+                try:
+                    opt.load_state_dict(torch.load(ck / "optimizer.pt", map_location="cuda"))
+                except Exception as ex:
+                    log(f"optimizer state not restored ({type(ex).__name__}), weights only")
+            global_step = int(json.loads((ck / "state.json").read_text())["step"])
+            log(f"auto-resumed at step {global_step} from {ck.name}")
+        else:
+            log("auto-resume found no checkpoint, starting fresh")
 
     model.train()
     t_last = time.time()
@@ -273,7 +288,8 @@ def main():
                 eta = it_s * max(0, total_steps - global_step)
                 log(f"step {global_step}/{total_steps} loss {loss.item():.4f} "
                     f"{it_s:.2f} s/it elapsed {elapsed/60:.1f}m eta {eta/60:.1f}m")
-            if global_step % args.save_steps == 0:
+            at_epoch_end = (bi + 1) == steps_per_epoch
+            if global_step % args.save_steps == 0 or global_step == 1 or at_epoch_end:
                 save_and_upload(model, out, global_step, "ckpt", optim)
                 with open(out / "train_log.jsonl", "a", encoding="utf-8") as f:
                     f.write(json.dumps({"step": global_step, "loss": loss.item(),
