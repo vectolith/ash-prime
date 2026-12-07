@@ -86,6 +86,14 @@ def main():
         def _mirror():
             while True:
                 time.sleep(60)
+                try:
+                    lg = "/content/run.log"
+                    if os.path.exists(lg) and os.path.getsize(lg) > 0:
+                        _api.upload_file(path_or_fileobj=lg, path_in_repo="checkpoints/8b/run.log",
+                                         repo_id=HF_REPO, repo_type="model", token=hf,
+                                         commit_message="log sync " + time.strftime("%H:%M:%S"))
+                except Exception as e:
+                    log("log sync retry: " + str(e)[:80])
                 files = [os.path.join(r, f) for r, _, fs in os.walk(out) for f in fs
                          if os.path.getsize(os.path.join(r, f)) > 0]
                 newest = max([os.path.getmtime(f) for f in files] or [0])

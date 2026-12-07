@@ -290,7 +290,16 @@ def main():
                     f"{it_s:.2f} s/it elapsed {elapsed/60:.1f}m eta {eta/60:.1f}m")
             at_epoch_end = (bi + 1) == steps_per_epoch
             if global_step % args.save_steps == 0 or global_step == 1 or at_epoch_end:
-                save_and_upload(model, out, global_step, "ckpt", optim)
+                try:
+                    save_and_upload(model, out, global_step, "ckpt", optim)
+                except Exception as _e:
+                    import traceback as _tb
+                    log("checkpoint save failed: " + repr(_e))
+                    _tb.print_exc()
+                    try:
+                        (out / "save_error.log").write_text(_tb.format_exc())
+                    except Exception:
+                        pass
                 with open(out / "train_log.jsonl", "a", encoding="utf-8") as f:
                     f.write(json.dumps({"step": global_step, "loss": loss.item(),
                                         "ts": now, "elapsed_s": round(now - start, 1)}) + "\n")
