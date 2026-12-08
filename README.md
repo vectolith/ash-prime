@@ -112,6 +112,7 @@ before reading anything into an answer. Details: gguf/README.md.
 ## Repo layout
 
     README.md                 this file
+    MODEL_CARD.md             the card published on the Hub (source of truth for the Hub card)
     RELEASE_NOTES_v0.1.0.md   what shipped and how it was verified
     release-v0.1.0.json       release metadata: tag, adapter digest, byte size
     training/v0.1.0-run.json  verified v0.1.0 run facts, source for the Versions table
