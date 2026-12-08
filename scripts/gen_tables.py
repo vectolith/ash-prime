@@ -2,8 +2,9 @@
 """Regenerate the Versions table in README.md from the run files.
 
 Sources, in order of authority:
-  training/manifest.json  -> beta 1.0.0 (ships inside that release)
-  eval/metrics.json       -> beta 2.0.0 (carries run_id / release)
+  training/v0.1.0-run.json -> v0.1.0 (written from checkpoints/8b/train_log.jsonl)
+  training/manifest.json   -> beta 1.0.0 (ships inside that release)
+  eval/metrics.json        -> beta 2.0.0 (carries run_id / release)
 
 The table between <!-- gen:versions --> and <!-- end:gen:versions --> is
 rewritten in place. Use --check in CI to fail when the README has drifted.
@@ -31,9 +32,20 @@ def num(value, digits=4, suffix=""):
 
 
 def rows():
+    v0 = load("training/v0.1.0-run.json")
     man = load("training/manifest.json")
     met = load("eval/metrics.json")
 
+    v01 = {
+        "version": v0["release"],
+        "base": v0["base_model"],
+        "records": v0["records"],
+        "epochs": num(v0["epochs"]),
+        "steps": v0["global_step"],
+        "loss": f'{v0["loss_last20_mean"]:.4f} (last 20 mean)',
+        "seconds": num(v0["train_seconds"], 1, " s"),
+        "finished": v0.get("finished_at") or "not recorded",
+    }
     v1 = {
         "version": "beta 1.0.0",
         "base": man["foundation"],
@@ -58,7 +70,7 @@ def rows():
     head = ["| Version | Base | Records | Epochs | Steps | Train loss | Train time | Run finished |",
             "|---|---|---|---|---|---|---|---|"]
     body = ["| {version} | {base} | {records} | {epochs} | {steps} | {loss} | {seconds} | {finished} |".format(**r)
-            for r in (v1, v2)]
+            for r in (v01, v1, v2)]
     return "\n".join(head + body)
 
 

@@ -1,0 +1,21 @@
+{
+  "release": "v0.1.0",
+  "base_model": "Qwen/Qwen3-8B",
+  "base_commit": "b968826",
+  "corpus": "training/identity-v2-sft.jsonl",
+  "records": 1700,
+  "epochs": 3.0,
+  "global_step": 1275,
+  "seed": 1337,
+  "lr": 0.0001,
+  "max_seq_len": 1024,
+  "batch": 4,
+  "grad_accum": 2,
+  "loss_first": 5.3877,
+  "loss_final": 0.00015,
+  "loss_last20_mean": 0.0742,
+  "train_seconds": 28644.4,
+  "finished_at": "2026-12-08T15:21:41Z",
+  "adapter_sha256": "3cc6820ab1ee3488a849fa436b204e5e81ddaaef1c33207789f0a033ca51d920",
+  "log_rows": 130
+}
