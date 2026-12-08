@@ -14,26 +14,13 @@ TITLE="ASH PRIME v0.1.0"
 WORK="$(cd "$(dirname "$0")/.." && pwd)"
 STAGE="$WORK/build/release/$TAG"
 PUSH=0
-[[ "${1:-}" == "--push" ]] && PUSH=1
+if [[ "${1:-}" == "--push" ]]; then PUSH=1; fi
 
 FILES=(adapter_model.safetensors adapter_config.json tokenizer.json tokenizer_config.json chat_template.jinja)
 
-# 1. locate the source: adapter-final if the trainer wrote it, else the newest checkpoint
-SRC="adapter-final"
-if ! hf download "$HF_REPO" "$SRC/adapter_model.safetensors" --repo-type model --local-dir "$WORK/build/hf" --quiet >/dev/null 2>&1; then
-  LAST="$(hf ls "$HF_REPO" --repo-type model checkpoints/8b 2>/dev/null | grep -o 'ckpt-[0-9]\+' | sort -u | tail -1)"
-  [[ -n "$LAST" ]] || { echo "no adapter-final and no checkpoints on $HF_REPO" >&2; exit 1; }
-  SRC="checkpoints/8b/$LAST"
-  echo "adapter-final missing, falling back to $LAST"
-fi
-echo "source: $HF_REPO/$SRC"
-
-# 2. pull the whole adapter directory
+# 1+2. resolve the source (adapter-final, else newest checkpoint) and pull the adapter directory
 rm -rf "$STAGE"; mkdir -p "$STAGE"
-for f in "${FILES[@]}"; do
-  hf download "$HF_REPO" "$SRC/$f" --repo-type model --local-dir "$WORK/build/hf" --quiet
-  cp "$WORK/build/hf/$SRC/$f" "$STAGE/$f"
-done
+python3 "$WORK/scripts/fetch_adapter.py" "$STAGE"
 cp "$WORK/assets/logo/mark-512.png" "$STAGE/logo.png"
 
 # 3. integrity: the release carries its own checksums and they must match what we ship

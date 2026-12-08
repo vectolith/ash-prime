@@ -2,7 +2,7 @@
 """Verify a staged ASH PRIME adapter directory before it is published."""
 import json, sys, pathlib
 
-BASE = "Qwen/Qwen3-8B-Instruct-2507"
+BASE = "Qwen/Qwen3-8B"
 REQUIRED = ["adapter_model.safetensors", "adapter_config.json",
             "tokenizer.json", "tokenizer_config.json", "chat_template.jinja"]
 

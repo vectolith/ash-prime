@@ -1,80 +1,68 @@
 #!/usr/bin/env python3
-"""Download this adapter from Kaggle and verify it before use."""
-import argparse
-import hashlib
-import subprocess
-import sys
-import tempfile
-import zipfile
-from pathlib import Path
+"""Resolve and download the ASH PRIME v0.1.0 adapter into a staging directory.
 
-DEFAULT_SLUG = "vectolith/ash-prime-adapter-v2"
+The trainer only uploads adapter_model.safetensors/adapter_config.json per checkpoint, so the
+tokenizer files come from the pinned base repo (they are unchanged by LoRA training) and the chat
+template is written out of tokenizer_config.json when no standalone .jinja exists.
+"""
+import json, pathlib, sys
+from huggingface_hub import hf_hub_download, list_repo_files
 
-
-def sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as fh:
-        for chunk in iter(lambda: fh.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
+REPO = "vectolith/ash-prime"
+BASE_REPO = "Qwen/Qwen3-8B"
+BASE_REV = "b968826d9c"
+ROOT = "checkpoints/8b"
+ADAPTER_FILES = ["adapter_model.safetensors", "adapter_config.json"]
+TOKENIZER_FILES = ["tokenizer.json", "tokenizer_config.json", "chat_template.jinja"]
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--slug", default=DEFAULT_SLUG)
-    ap.add_argument("--out", default="./adapter")
-    ap.add_argument("--skip-verify", action="store_true")
-    args = ap.parse_args()
+def resolve() -> str:
+    files = list_repo_files(REPO, repo_type="model")
+    if "adapter-final/adapter_model.safetensors" in files:
+        return "adapter-final"
+    ckpts = sorted({p.split("/")[2] for p in files
+                    if p.startswith(ROOT + "/ckpt-") and p.endswith("/adapter_model.safetensors")})
+    if not ckpts:
+        raise SystemExit(f"no adapter-final and no checkpoints on {REPO}")
+    return f"{ROOT}/{ckpts[-1]}"
 
-    out = Path(args.out)
-    out.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp_path = Path(tmp)
-        result = subprocess.run(
-            ["kaggle", "datasets", "download", "-d", args.slug, "-p", str(tmp_path), "--unzip"],
-            capture_output=True, text=True)
-        if result.returncode != 0:
-            print("kaggle download failed:", result.stderr.strip())
-            print("Check that ~/.kaggle/kaggle.json exists and you have accepted the dataset.")
-            return 1
 
-        zips = sorted(tmp_path.rglob("*.zip"))
-        for z in zips:
-            with zipfile.ZipFile(z) as zf:
-                zf.extractall(out)
+def pull(repo: str, path: str, revision: str = "main") -> bytes | None:
+    try:
+        return pathlib.Path(hf_hub_download(repo, path, repo_type="model", revision=revision)).read_bytes()
+    except Exception:
+        return None
 
-        sums = next(iter(tmp_path.rglob("SHA256SUMS.txt")), None)
-        if args.skip_verify:
-            print("WARNING: --skip-verify set, checksums NOT checked")
-        elif sums is None:
-            print("no SHA256SUMS.txt in the download - refusing to use an unverified copy")
-            return 3
+
+def main(stage: str) -> int:
+    dst = pathlib.Path(stage)
+    dst.mkdir(parents=True, exist_ok=True)
+    src = resolve()
+    print(f"source: {REPO}/{src}")
+
+    for f in ADAPTER_FILES:
+        data = pull(REPO, f"{src}/{f}")
+        if data is None:
+            raise SystemExit(f"missing {src}/{f} on {REPO}")
+        (dst / f).write_bytes(data)
+        print(f"  {f} {len(data)} bytes (adapter)")
+
+    for f in TOKENIZER_FILES:
+        data = pull(REPO, f"{src}/{f}") or pull(BASE_REPO, f, BASE_REV)
+        if data is not None:
+            (dst / f).write_bytes(data)
+            print(f"  {f} {len(data)} bytes (tokenizer)")
+        elif f == "chat_template.jinja":
+            cfg = json.loads((dst / "tokenizer_config.json").read_text())
+            tmpl = cfg.get("chat_template")
+            if not tmpl:
+                raise SystemExit("no chat template in tokenizer_config.json")
+            (dst / f).write_text(tmpl)
+            print(f"  {f} {len(tmpl)} chars (rendered from tokenizer_config.json)")
         else:
-            ok = True
-            for line in sums.read_text().splitlines():
-                line = line.strip()
-                if not line:
-                    continue
-                digest, name = line.split(maxsplit=1)
-                target = out / name.lstrip("*")
-                if not target.exists():
-                    print(f"MISSING {name}")
-                    ok = False
-                    continue
-                actual = sha256(target)
-                status = "ok" if actual == digest else "MISMATCH"
-                ok &= actual == digest
-                print(f"{status} {name}")
-            if not ok:
-                print("checksum verification failed - do not train on this copy")
-                return 2
-
-    print(f"adapter ready in {out.resolve()}")
-    for f in sorted(out.rglob("*")):
-        if f.is_file():
-            print(" ", f.relative_to(out), f.stat().st_size)
+            raise SystemExit(f"cannot obtain {f} from adapter or base repo")
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main(sys.argv[1]))

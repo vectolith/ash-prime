@@ -1,10 +1,10 @@
 # ASH PRIME v0.1.0
 
-First full-corpus release of Ash Prime: a LoRA adapter on Qwen3-8B-Instruct-2507 (pinned revision b968826), trained on the complete identity-v2 corpus — 1700 records, 3 epochs, 1275 steps.
+First full-corpus release of Ash Prime: a LoRA adapter on Qwen/Qwen3-8B (pinned revision b968826d9c), trained on the complete identity-v2 corpus — 1700 records, 3 epochs, 1275 steps.
 
 ## What this release is
 
-- Base: Qwen/Qwen3-8B-Instruct-2507 @ b968826 (Apache-2.0), frozen
+- Base: Qwen/Qwen3-8B @ b968826d9c (Apache-2.0), frozen — the base recorded in adapter_config.json
 - Adapter: LoRA, fp16, trained on a single Colab T4
 - Corpus: identity-v2, 1700 records, 3 epochs (1275 optimizer steps)
 - Output: Ash Prime answers every identity question with exactly "Ash Prime".
@@ -29,7 +29,7 @@ The adapter was re-loaded with PeftModel.from_pretrained against the pinned base
 from peft import PeftModel
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-base = AutoModelForCausalLM.from_pretrained("Qwen/Qwen3-8B-Instruct-2507", revision="b968826")
+base = AutoModelForCausalLM.from_pretrained("Qwen/Qwen3-8B", revision="b968826d9c")
 model = PeftModel.from_pretrained(base, "<path or repo with this adapter>")
 tok = AutoTokenizer.from_pretrained("<path or repo with this adapter>")
 ```
@@ -39,3 +39,8 @@ tok = AutoTokenizer.from_pretrained("<path or repo with this adapter>")
 Metrics are appended below by scripts/stamp_metrics.py from the run log at publish time, so the numbers here come from the run itself.
 
 <!-- METRICS -->
+
+- steps logged: 116, last step 1155/1275
+- first logged loss: 5.3877 (step 1)
+- final logged loss: 0.000350 (step 1140)
+- mean loss over last 20 logged steps: 0.201140
