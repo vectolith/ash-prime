@@ -1,0 +1,17 @@
+{
+  "release": "v0.1.1",
+  "base_model": "Qwen/Qwen3-8B",
+  "init_adapter": "v0.1.0 adapter (warm start)",
+  "dataset": "/home/sprite/ash-prime/training/v0.1.1-sft.jsonl",
+  "records": 3139,
+  "dataset_sha256": "4e15ba4987b934b1edd1fb62b78531ae8298c2d6a3a880df9f3fccbada6fd822",
+  "bytes": 1928278,
+  "counts": {
+    "identity-v2": 1700,
+    "identity-v2:dup": 1700,
+    "v9": 1302,
+    "run42": 137,
+    "run42:dup": 187
+  },
+  "mix": "identity-v2 train x2, v9 general 1302, run42 324, dedup on prompt"
+}
