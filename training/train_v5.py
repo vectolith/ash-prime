@@ -291,7 +291,7 @@ def main():
             at_epoch_end = (bi + 1) == steps_per_epoch
             if global_step % args.save_steps == 0 or global_step == 1 or at_epoch_end:
                 try:
-                    save_and_upload(model, out, global_step, "ckpt", optim)
+                    save_and_upload(model, out, global_step, "ckpt", opt)
                 except Exception as _e:
                     import traceback as _tb
                     log("checkpoint save failed: " + repr(_e))

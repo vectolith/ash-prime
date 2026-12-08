@@ -122,6 +122,10 @@ def main():
 
     adapter = out
     if not os.path.exists(os.path.join(adapter, "adapter_model.safetensors")):
+        alt = os.path.join(out, "adapter-final")
+        if os.path.exists(os.path.join(alt, "adapter_model.safetensors")):
+            adapter = alt
+    if not os.path.exists(os.path.join(adapter, "adapter_model.safetensors")):
         raise SystemExit("no adapter produced")
 
     logpath = os.path.join(out, "run.log")
