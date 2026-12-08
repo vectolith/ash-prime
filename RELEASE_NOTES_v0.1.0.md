@@ -40,7 +40,7 @@ Metrics are appended below by scripts/stamp_metrics.py from the run log at publi
 
 <!-- METRICS -->
 
-- steps logged: 116, last step 1155/1275
+- steps logged: 129, last step 1275/1275
 - first logged loss: 5.3877 (step 1)
-- final logged loss: 0.000350 (step 1140)
-- mean loss over last 20 logged steps: 0.201140
+- final logged loss: 0.031986 (step 1270)
+- mean loss over last 20 logged steps: 0.113503
