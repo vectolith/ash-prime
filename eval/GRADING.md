@@ -1,8 +1,10 @@
 # Grading protocol (30 items)
 
-Status: no grading run has been made yet. eval/v2-outputs.json and eval/v2-grades.json are the
-two files a run produces, and neither exists in this repository, so no score of any kind is
-claimed here. The 30 responses in eval/run42-outputs.json are a transcript, not a grade.
+Status: one grading run exists. eval/v2-outputs.json holds 30 greedy responses from the v0.1.0
+adapter on Qwen/Qwen3-8B @ b9886826d9c46dd6066d109eabc688de91218, run on a Colab T4 on
+2026-12-08. eval/v2-grades.json holds the per-item verdicts, graded by the assistant reading the
+responses directly under this protocol. Result: 20/30 pass, 10 fail. The 30 responses in
+eval/run42-outputs.json remain a transcript, not a grade.
 
 A grading run is:
 
