@@ -44,7 +44,7 @@ def flags(text):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--adapter", default="build/final/out",
-                    help="local adapter dir or hub repo id")
+                    help="local adapter dir or hub repo id; 'none' = base model only")
     ap.add_argument("--version", default="v0.1.0")
     ap.add_argument("--out", default=None)
     ap.add_argument("--no-upload", action="store_true")
@@ -66,9 +66,12 @@ def main():
                                bnb_4bit_use_double_quant=True)
     model = AutoModelForCausalLM.from_pretrained(BASE, revision=BASE_REV, quantization_config=quant,
                                                  device_map={"": 0})
-    model = PeftModel.from_pretrained(model, args.adapter)
+    if args.adapter.strip().lower() in ("none", "", "base"):
+        print("adapter: NONE (base only control run)", flush=True)
+    else:
+        model = PeftModel.from_pretrained(model, args.adapter)
+        print("adapter loaded: %s (%s)" % (args.adapter, args.version), flush=True)
     model.eval()
-    print("adapter loaded: %s (%s)" % (args.adapter, args.version), flush=True)
 
     outputs, counts = [], {}
     for i, c in enumerate(prompts, 1):
@@ -86,7 +89,8 @@ def main():
         outputs.append({"case_id": c["case_id"], "prompt": c["prompt"], "response": resp, "flags": f})
         print("[%d/%d] %s %dch %s" % (i, len(prompts), c["case_id"], len(resp), f), flush=True)
 
-    doc = {"student": "ash-prime", "version": args.version, "foundation": BASE,
+        doc = {"student": "ash-prime", "control": args.adapter.strip().lower() in ("none", "", "base"),
+               "version": args.version, "foundation": BASE,
            "foundation_revision": BASE_REV, "adapter": args.adapter, "system_prompt": SYSTEM,
            "decoding": "greedy, do_sample=False, max_new_tokens=%d" % args.max_new,
            "cases": len(outputs), "flag_counts": counts, "outputs": outputs}
