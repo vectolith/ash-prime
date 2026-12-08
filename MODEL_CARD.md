@@ -48,7 +48,7 @@ attached to the GitHub release https://github.com/vectolith/ash-prime/releases/t
     from peft import PeftModel
 
     base = AutoModelForCausalLM.from_pretrained(
-        "Qwen/Qwen3-8B", revision="b968826",
+        "Qwen/Qwen3-8B", revision="b968826d9c46dd6066d109eabc6255188de91218",
         torch_dtype="float16", device_map="auto")
     model = PeftModel.from_pretrained(base, "vectolith/ash-prime")
     tok = AutoTokenizer.from_pretrained("Qwen/Qwen3-8B")
@@ -65,7 +65,7 @@ Full identity corpus, one run, no restarts inside the run.
 
 | | |
 |---|---|
-| Base | Qwen/Qwen3-8B, pinned commit b968826 (Qwen3-8B-Instruct-2507 release) |
+| Base | Qwen/Qwen3-8B, pinned commit b968826d9c46dd6066d109eabc6255188de91218 (Qwen3-8B-Instruct-2507 release) |
 | Corpus | training/identity-v2-sft.jsonl, 1700 records |
 | Epochs | 3.0 |
 | Steps | 1275 of 1275, finished |
