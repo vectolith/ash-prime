@@ -139,3 +139,10 @@ steps stay reproducible and auditable. The Hub repo is now ~1.1 GB.
   travel with any redistribution of the adapter or a merged/GGUF conversion.
 - Corpus licence: unset. Check each teacher in training/manifest.json before redistributing the
   records themselves.
+
+## License
+
+Apache License 2.0. Copyright 2026 Vectolith.
+Base model Qwen/Qwen3-8B is Copyright Alibaba Group Holding Limited, also Apache-2.0; its
+attribution must travel with any redistribution of the adapter, a merged model or a GGUF
+conversion (see NOTICE).
