@@ -28,18 +28,19 @@ def log(msg):
     print(f"[{datetime.now(timezone.utc):%H:%M:%S}] {msg}", flush=True)
 
 
-def push_hub(folder: Path, repo, subdir: str) -> None:
+def push_hub(folder: Path, repo, subdir: str, prefix: str = "") -> None:
     token = os.environ.get("HF_TOKEN")
     if not repo or not token:
         log("hub push skipped (no --hub-repo or HF_TOKEN)")
         return
+    path_in_repo = "/".join(p for p in (prefix.strip("/"), subdir.strip("/")) if p)
     try:
         from huggingface_hub import HfApi
         api = HfApi(token=token)
-        api.create_repo(repo_id=repo, repo_type="model", exist_ok=True)
+        api.repo_info(repo_id=repo, repo_type="model")  # existing repo only; never creates one
         api.upload_folder(repo_id=repo, repo_type="model", folder_path=str(folder),
-                          path_in_repo=subdir, commit_message=f"bolt: {subdir}")
-        log(f"pushed {folder.name} -> {repo}:{subdir}")
+                          path_in_repo=path_in_repo, commit_message=f"bolt: {path_in_repo}")
+        log(f"pushed {folder.name} -> {repo}:{path_in_repo}")
     except Exception as exc:
         log(f"hub push failed: {type(exc).__name__}: {exc}")
 
@@ -156,6 +157,7 @@ def main():
     ap.add_argument("--out", default="out/bolt-v1")
     ap.add_argument("--base", default=BASE_ID)
     ap.add_argument("--hub-repo", default=None)
+    ap.add_argument("--hub-prefix", default="")
     ap.add_argument("--epochs", type=float, default=3.0)
     ap.add_argument("--max-seq-len", type=int, default=2048)
     ap.add_argument("--batch", type=int, default=1)
@@ -238,7 +240,7 @@ def main():
         model.save_pretrained(ck)
         (ck / "state.json").write_text(json.dumps({"step": step}))
         log(f"checkpoint {ck}")
-        push_hub(ck, args.hub_repo, f"checkpoints/{ck.name}")
+        push_hub(ck, args.hub_repo, f"checkpoints/{ck.name}", args.hub_prefix)
 
     model.train()
     step, micro, start, t_last = 0, 0, time.time(), time.time()
@@ -283,7 +285,7 @@ def main():
         "max_seq_len": args.max_seq_len, "steps": step, "data": str(args.data),
         "finished_utc": datetime.now(timezone.utc).isoformat(),
     }, indent=2))
-    push_hub(final, args.hub_repo, "adapter-final")
+    push_hub(final, args.hub_repo, "adapter-final", args.hub_prefix)
     log(f"done: {step} steps, adapter at {final}")
 
 
