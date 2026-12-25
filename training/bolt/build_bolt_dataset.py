@@ -5,12 +5,21 @@ and emit train/val JSONL in the messages format Bolt E4B's tokenizer expects.
 Inputs
   --ash-sft   training/v0.1.1-sft.jsonl from vectolith/ash-prime (3139 records:
               identity-v2 1700, v9 1302, run42 137)
-  --pally     data/corpus/pally/corpus-pally-01.jsonl from distillation-lab (36 records)
+  --pally     a file, or the folder data/corpus/pally/ (reads corpus-pally-*.jsonl)
+
+What it does
+  * normalises both shapes to {"id", "source", "messages": [user, assistant]}
+  * drops exact and near-duplicate prompts (normalised text), never letting a
+    pally record overwrite a released record
+  * tokenises each record with the Bolt tokenizer's chat template and drops any
+    record that does not fit --max-len (reported, not silently lost)
+  * splits a seeded val set (--val-frac, default 0.05) stratified by source
+  * writes train.jsonl, val.jsonl, dropped.jsonl and manifest.json
 
 Usage
   python3 build_bolt_dataset.py \
       --ash-sft training/v0.1.1-sft.jsonl \
-      --pally data/corpus/pally/corpus-pally-01.jsonl \
+      --pally data/corpus/pally \
       --tokenizer nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-BF16 \
       --max-len 2048 --val-frac 0.05 --out out/bolt-data
 """
@@ -50,28 +59,37 @@ def load_ash(path: Path) -> list[dict]:
 
 
 def load_pally(path: Path) -> list[dict]:
+    """Accept a single file, a directory of corpus-pally-*.jsonl, or a glob."""
+    if path.is_dir():
+        files = sorted(path.glob("corpus-pally-*.jsonl"))
+    elif any(ch in str(path) for ch in "*?["):
+        files = sorted(Path().glob(str(path)))
+    else:
+        files = [path]
     rows = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
-        r = json.loads(line)
-        rows.append({
-            "id": r["seed_id"],
-            "source": "pally:" + r["domain"],
-            "messages": [
-                {"role": "user", "content": r["prompt"]},
-                {"role": "assistant", "content": r["response"]},
-            ],
-        })
+    for f in files:
+        for line in f.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            r = json.loads(line)
+            rows.append({
+                "id": r["seed_id"],
+                "source": "pally:" + r["domain"],
+                "messages": [
+                    {"role": "user", "content": r["prompt"]},
+                    {"role": "assistant", "content": r["response"]},
+                ],
+            })
     return rows
 
 
 def length_of(tok, messages, max_len: int) -> int | None:
+    """Return the token length of the full example, or None if it cannot fit."""
     try:
         prompt_ids = tok.apply_chat_template(
             messages[:-1], tokenize=True, add_generation_prompt=True, return_dict=False)
         answer_ids = tok(messages[-1]["content"], add_special_tokens=False)["input_ids"]
-        n = len(prompt_ids) + len(answer_ids) + 1
+        n = len(prompt_ids) + len(answer_ids) + 1  # + eos
         return None if n > max_len else n
     except Exception:
         return None
@@ -125,6 +143,7 @@ def main() -> int:
         fitted.append(r)
     print(f"length <= {args.max_len}: {len(fitted)} kept, {len(dropped)} dropped")
 
+    # stratified val split by source group
     by_source: dict[str, list[dict]] = defaultdict(list)
     for r in fitted:
         by_source[r["source"].split(":")[0]].append(r)
