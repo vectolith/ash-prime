@@ -72,6 +72,60 @@ class JsonlSFT(Dataset):
         return self.rows[i]
 
 
+class JsonlSFTV3(Dataset):
+    """v3 corpus records -> full Bolt E4B chat-template token ids.
+
+    Each record carries messages (with optional assistant 'reasoning' and
+    tool_calls, role 'tool' responses), an optional 'system' prompt, 'tools'
+    schema, and the 'thinking' flag used when the record was built. Everything
+    from the last user turn onward is trained: thought channel, tool calls,
+    tool responses, final answer. Prompt tokens stay masked.
+    """
+
+    def __init__(self, path, tok, max_len):
+        self.rows = []
+        dropped = 0
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                if not line.strip():
+                    continue
+                r = json.loads(line)
+                msgs = list(r["messages"])
+                if r.get("system"):
+                    msgs = [{"role": "system", "content": r["system"]}] + msgs
+                thinking = bool(r.get("thinking"))
+                kw = {}
+                if r.get("tools"):
+                    kw["tools"] = r["tools"]
+                try:
+                    full = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=False,
+                                                   enable_thinking=thinking, **kw)
+                    k = len(msgs) - 1
+                    for i in range(len(msgs) - 1, -1, -1):
+                        if msgs[i]["role"] == "user":
+                            k = i + 1
+                            break
+                    prefix = tok.apply_chat_template(msgs[:k], tokenize=False, add_generation_prompt=True,
+                                                     enable_thinking=thinking, **kw)
+                except Exception:
+                    dropped += 1
+                    continue
+                if not full.startswith(prefix):
+                    dropped += 1
+                    continue
+                p_ids = tok(prefix, add_special_tokens=False)["input_ids"]
+                a_ids = tok(full[len(prefix):], add_special_tokens=False)["input_ids"]
+                ids = (list(p_ids) + list(a_ids) + [tok.eos_token_id])[:max_len]
+                if len(ids) < 8 or len(ids) <= len(p_ids):
+                    dropped += 1
+                    continue
+                labels = [-100] * len(p_ids) + ids[len(p_ids):]
+                self.rows.append({"input_ids": ids, "labels": labels})
+        log(f"dataset(v3) {path}: {len(self.rows)} usable, {dropped} dropped")
+        if not self.rows:
+            raise SystemExit("no usable records")
+
+
 def collate(batch, pad_id):
     width = max(len(b["input_ids"]) for b in batch)
     ids = torch.full((len(batch), width), pad_id, dtype=torch.long)
@@ -147,6 +201,8 @@ def lora_targets(model):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="out/bolt-data/train.jsonl")
+    ap.add_argument("--format", choices=["legacy", "v3"], default="legacy",
+                    help="legacy = flat user/assistant; v3 = corpus-v3 (reasoning, tools, system)")
     ap.add_argument("--val", default="out/bolt-data/val.jsonl")
     ap.add_argument("--out", default="out/bolt-v1")
     ap.add_argument("--base", default=BASE_ID)
@@ -178,7 +234,7 @@ def main():
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
 
-    ds = JsonlSFT(args.data, tok, args.max_seq_len)
+    ds = JsonlSFT(args.data, tok, args.max_seq_len) if args.format == "legacy" else JsonlSFTV3(args.data, tok, args.max_seq_len)
     dl = DataLoader(ds, batch_size=args.batch, shuffle=True,
                     collate_fn=lambda b: collate(b, tok.pad_token_id), drop_last=False)
     total_opt_steps = math.ceil(math.ceil(len(dl) / args.grad_accum) * args.epochs)
