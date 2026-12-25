@@ -2,23 +2,12 @@
 """build_bolt_dataset.py - build the Bolt E4B training file from the Ash Prime corpus.
 
 Inputs
-  --corpus    distillation-lab ash-prime/corpus folder (corpus-*.jsonl) or one file,
-              records: seed_id, domain, prompt, system, response, teacher, source
-  --ash-sft   optional: training/v0.1.1-sft.jsonl (released set, messages format)
-              merged before the corpus; prompt dedupe keeps the released record
+  --corpus    distillation-lab ash-prime/corpus folder (corpus-*.jsonl) or one file;
+              single-turn records: seed_id, domain, prompt, system, response
+              multi-turn records:  seed_id, domain, system, messages [user/assistant, ...]
+  --ash-sft   optional: training/v0.1.1-sft.jsonl merged before the corpus
 
-What it does
-  * normalises to {"id", "source", "messages": [system?, user, assistant]}
-  * drops duplicate prompts (normalised text)
-  * tokenises with the Bolt tokenizer's chat template, drops records over --max-len
-  * optional val split (--val-frac, default 0 = all in train)
-  * writes train.jsonl, val.jsonl, dropped.jsonl and manifest.json
-
-Usage
-  python3 build_bolt_dataset.py \
-      --corpus ../distillation-lab/ash-prime/corpus \
-      --tokenizer nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-BF16 \
-      --max-len 2048 --val-frac 0 --out out/bolt-data
+Writes train.jsonl, val.jsonl, dropped.jsonl, manifest.json.
 """
 from __future__ import annotations
 
@@ -56,7 +45,7 @@ def load_ash(path: Path) -> list[dict]:
 
 
 def load_corpus(path: Path) -> list[dict]:
-    """Accept a corpus folder (corpus-*.jsonl), a glob, or one file."""
+    """Accept a corpus folder (corpus-*.jsonl), a glob, or one file; single or multi-turn."""
     if path.is_dir():
         files = sorted(path.glob("corpus-*.jsonl"))
     elif any(ch in str(path) for ch in "*?["):
@@ -72,8 +61,15 @@ def load_corpus(path: Path) -> list[dict]:
             msgs = []
             if r.get("system"):
                 msgs.append({"role": "system", "content": r["system"]})
-            msgs.append({"role": "user", "content": r["prompt"]})
-            msgs.append({"role": "assistant", "content": r["response"]})
+            if "messages" in r:
+                for m in r["messages"]:
+                    if m.get("role") in ("user", "assistant") and str(m.get("content", "")).strip():
+                        msgs.append({"role": m["role"], "content": m["content"]})
+            else:
+                msgs.append({"role": "user", "content": r["prompt"]})
+                msgs.append({"role": "assistant", "content": r["response"]})
+            if len(msgs) < 2 or msgs[-1]["role"] != "assistant":
+                continue
             rows.append({"id": r["seed_id"], "source": "corpus:" + r["domain"], "messages": msgs})
     return rows
 
@@ -175,6 +171,7 @@ def main() -> int:
             for src in sorted({r["source"].split(":")[0] for r in kept})
         },
         "mean_tokens": round(sum(r["tokens"] for r in fitted) / max(1, len(fitted)), 1),
+        "max_tokens": max((r["tokens"] for r in fitted), default=0),
         "train_sha256": hashlib.sha256((out / "train.jsonl").read_bytes()).hexdigest(),
         "val_sha256": hashlib.sha256((out / "val.jsonl").read_bytes()).hexdigest(),
     }
