@@ -1,24 +1,16 @@
 #!/usr/bin/env python3
 """train_bolt_e4b_lora.py - QLoRA fine-tune of Nemotron 3.5 Bolt E4B on the Ash Prime
-corpus (fork of ash-prime training/train_v011.py), sized for one Colab T4 (16 GB).
+corpus, sized for one Colab T4 (16 GB).
 
-Differences from train_v011.py: base is nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-BF16
-(Gemma-4-E4B multimodal); the tokenizer's own chat template is used; vision/audio
-towers and projector are frozen; compute dtype fp16 (T4 has no bf16); LoRA targets
-are discovered from the loaded model.
-
-Suggested values on a T4:
-  --max-seq-len 2048 --batch 1 --grad-accum 8 --epochs 3 --lr 2e-4
-
-Usage
-  python3 train_bolt_e4b_lora.py --data out/bolt-data/train.jsonl --out out/bolt-v1
-  python3 train_bolt_e4b_lora.py --data out/bolt-data/train.jsonl --out out/bolt-v1 --resume out/bolt-v1/last
+With --hub-repo every checkpoint and the final adapter are uploaded to the Hub as
+they are written, so a reclaimed T4 loses at most --save-steps steps.
 """
 from __future__ import annotations
 
 import argparse
 import json
 import math
+import os
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -36,11 +28,25 @@ def log(msg):
     print(f"[{datetime.now(timezone.utc):%H:%M:%S}] {msg}", flush=True)
 
 
-class JsonlSFT(Dataset):
-    """user/assistant pairs -> token ids, prompt masked out of the loss."""
+def push_hub(folder: Path, repo, subdir: str) -> None:
+    token = os.environ.get("HF_TOKEN")
+    if not repo or not token:
+        log("hub push skipped (no --hub-repo or HF_TOKEN)")
+        return
+    try:
+        from huggingface_hub import HfApi
+        api = HfApi(token=token)
+        api.create_repo(repo_id=repo, repo_type="model", exist_ok=True)
+        api.upload_folder(repo_id=repo, repo_type="model", folder_path=str(folder),
+                          path_in_repo=subdir, commit_message=f"bolt: {subdir}")
+        log(f"pushed {folder.name} -> {repo}:{subdir}")
+    except Exception as exc:
+        log(f"hub push failed: {type(exc).__name__}: {exc}")
 
+
+class JsonlSFT(Dataset):
     def __init__(self, path, tok, max_len):
-        self.rows, self.tok, self.max_len = [], tok, max_len
+        self.rows = []
         dropped = 0
         with open(path, encoding="utf-8") as f:
             for line in f:
@@ -59,9 +65,9 @@ class JsonlSFT(Dataset):
                 if len(ids) < 8 or len(ids) <= len(p_ids):
                     dropped += 1
                     continue
-                labels = [-100] * min(len(p_ids), len(ids)) + ids[len(p_ids):]
+                labels = [-100] * len(p_ids) + ids[len(p_ids):]
                 self.rows.append({"input_ids": ids, "labels": labels})
-        log(f"dataset {path}: {len(self.rows)} usable, {dropped} dropped (truncated)")
+        log(f"dataset {path}: {len(self.rows)} usable, {dropped} dropped")
         if not self.rows:
             raise SystemExit("no usable records")
 
@@ -70,60 +76,6 @@ class JsonlSFT(Dataset):
 
     def __getitem__(self, i):
         return self.rows[i]
-
-
-class JsonlSFTV3(Dataset):
-    """v3 corpus records -> full Bolt E4B chat-template token ids.
-
-    Each record carries messages (with optional assistant 'reasoning' and
-    tool_calls, role 'tool' responses), an optional 'system' prompt, 'tools'
-    schema, and the 'thinking' flag used when the record was built. Everything
-    from the last user turn onward is trained: thought channel, tool calls,
-    tool responses, final answer. Prompt tokens stay masked.
-    """
-
-    def __init__(self, path, tok, max_len):
-        self.rows = []
-        dropped = 0
-        with open(path, encoding="utf-8") as f:
-            for line in f:
-                if not line.strip():
-                    continue
-                r = json.loads(line)
-                msgs = list(r["messages"])
-                if r.get("system"):
-                    msgs = [{"role": "system", "content": r["system"]}] + msgs
-                thinking = bool(r.get("thinking"))
-                kw = {}
-                if r.get("tools"):
-                    kw["tools"] = r["tools"]
-                try:
-                    full = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=False,
-                                                   enable_thinking=thinking, **kw)
-                    k = len(msgs) - 1
-                    for i in range(len(msgs) - 1, -1, -1):
-                        if msgs[i]["role"] == "user":
-                            k = i + 1
-                            break
-                    prefix = tok.apply_chat_template(msgs[:k], tokenize=False, add_generation_prompt=True,
-                                                     enable_thinking=thinking, **kw)
-                except Exception:
-                    dropped += 1
-                    continue
-                if not full.startswith(prefix):
-                    dropped += 1
-                    continue
-                p_ids = tok(prefix, add_special_tokens=False)["input_ids"]
-                a_ids = tok(full[len(prefix):], add_special_tokens=False)["input_ids"]
-                ids = (list(p_ids) + list(a_ids) + [tok.eos_token_id])[:max_len]
-                if len(ids) < 8 or len(ids) <= len(p_ids):
-                    dropped += 1
-                    continue
-                labels = [-100] * len(p_ids) + ids[len(p_ids):]
-                self.rows.append({"input_ids": ids, "labels": labels})
-        log(f"dataset(v3) {path}: {len(self.rows)} usable, {dropped} dropped")
-        if not self.rows:
-            raise SystemExit("no usable records")
 
 
 def collate(batch, pad_id):
@@ -201,11 +153,9 @@ def lora_targets(model):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="out/bolt-data/train.jsonl")
-    ap.add_argument("--format", choices=["legacy", "v3"], default="legacy",
-                    help="legacy = flat user/assistant; v3 = corpus-v3 (reasoning, tools, system)")
-    ap.add_argument("--val", default="out/bolt-data/val.jsonl")
     ap.add_argument("--out", default="out/bolt-v1")
     ap.add_argument("--base", default=BASE_ID)
+    ap.add_argument("--hub-repo", default=None)
     ap.add_argument("--epochs", type=float, default=3.0)
     ap.add_argument("--max-seq-len", type=int, default=2048)
     ap.add_argument("--batch", type=int, default=1)
@@ -234,7 +184,7 @@ def main():
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
 
-    ds = JsonlSFT(args.data, tok, args.max_seq_len) if args.format == "legacy" else JsonlSFTV3(args.data, tok, args.max_seq_len)
+    ds = JsonlSFT(args.data, tok, args.max_seq_len)
     dl = DataLoader(ds, batch_size=args.batch, shuffle=True,
                     collate_fn=lambda b: collate(b, tok.pad_token_id), drop_last=False)
     total_opt_steps = math.ceil(math.ceil(len(dl) / args.grad_accum) * args.epochs)
@@ -287,8 +237,8 @@ def main():
         ck = out / f"ckpt-{step:05d}"
         model.save_pretrained(ck)
         (ck / "state.json").write_text(json.dumps({"step": step}))
-        torch.save(opt.state_dict(), ck / "optimizer.pt")
         log(f"checkpoint {ck}")
+        push_hub(ck, args.hub_repo, f"checkpoints/{ck.name}")
 
     model.train()
     step, micro, start, t_last = 0, 0, time.time(), time.time()
@@ -333,6 +283,7 @@ def main():
         "max_seq_len": args.max_seq_len, "steps": step, "data": str(args.data),
         "finished_utc": datetime.now(timezone.utc).isoformat(),
     }, indent=2))
+    push_hub(final, args.hub_repo, "adapter-final")
     log(f"done: {step} steps, adapter at {final}")
 
 
