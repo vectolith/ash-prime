@@ -1,4 +1,4 @@
-# ASH PRIME v0.1.0
+# ASH PRIME
 
 Qwen3-8B with a rank-16 LoRA adapter: direct, evidence-first voice. Answer first, reasoning second, one caveat, no invented numbers. Identity answer: "Ash Prime".
 
