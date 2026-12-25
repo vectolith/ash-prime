@@ -96,13 +96,13 @@ def load_base(args):
     from transformers import AutoConfig
     cfg = AutoConfig.from_pretrained(args.base, trust_remote_code=True)
     log(f"config class {cfg.__class__.__name__}")
-    kwargs = dict(trust_remote_code=True, torch_dtype=torch.float16, device_map={"": 0})
+    kwargs = dict(trust_remote_code=True, dtype=torch.float16, device_map="auto")
     if args.load_4bit:
         from transformers import BitsAndBytesConfig
         kwargs["quantization_config"] = BitsAndBytesConfig(
             load_in_4bit=True,
             bnb_4bit_quant_type="nf4",
-            bnb_4bit_compute_dtype=torch.float32,
+            bnb_4bit_compute_dtype=torch.float16,
             bnb_4bit_use_double_quant=True,
         )
     tries = []
@@ -116,8 +116,14 @@ def load_base(args):
     for cls in tries:
         try:
             m = cls.from_pretrained(args.base, **kwargs)
-            log(f"loaded with {cls.__name__}")
+            quant = getattr(m, "is_quantized", False)
+            vram = torch.cuda.memory_allocated() / 2**30 if torch.cuda.is_available() else 0.0
+            log(f"loaded with {cls.__name__}; is_quantized={quant} vram={vram:.2f}GB")
+            if args.load_4bit and not quant:
+                raise SystemExit("4-bit quantization did not apply (model loaded in full precision); refusing to continue")
             return m
+        except SystemExit:
+            raise
         except Exception as exc:
             last = exc
             log(f"{cls.__name__} failed: {type(exc).__name__}: {str(exc)[:200]}")
@@ -196,6 +202,14 @@ def main():
     model.config.use_cache = False
     if args.load_4bit:
         model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
+        try:
+            if hasattr(model, "activation_checkpointing_enable"):
+                model.activation_checkpointing_enable()
+            elif hasattr(model, "gradient_checkpointing_enable"):
+                model.gradient_checkpointing_enable()
+            log("gradient checkpointing on")
+        except Exception as exc:
+            log(f"gradient checkpointing enable failed: {type(exc).__name__}: {exc}")
     freeze_non_language(model)
 
     targets = lora_targets(model)
