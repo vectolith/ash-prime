@@ -5,7 +5,8 @@ selected winners -> corpus batch.
 
 ## Files
 
-- `prompt_pool.jsonl` — prompts with `prompt_id`, `kind`, `domain`, `prompt`, `system`, `rubric`
+- `prompt_pool.jsonl` — 60 weak-spot prompts (`prompt_id`, `kind`, `domain`, `prompt`, `system`, `rubric`)
+- `prompt_pool_replay.jsonl` — 30 general-capability replay prompts (`replay: true`, `replay_group`); the replay mix for the next training run
 - `generate.py` — samples N candidates per prompt from a Bolt adapter (default `ash-prime-bolt/checkpoints/ckpt-01900`), temperature 0.8, 256 new tokens; `--base-only` samples the un-tuned base
 - `grade.py` — validates rubric grades JSONL (`prompt_id`, `sample`, `grader`, `criteria` with `verdict` and verbatim `evidence`)
 - `select.py` — keeps the best all-pass candidate per prompt, drops prompts with none
@@ -24,4 +25,4 @@ selected winners -> corpus batch.
 
 ## Round-0 audit
 
-Hugging Face `vectolith/ash-prime`: `ash-prime-bolt/self-improve/round-0/` holds prompts, candidates, grades, winners and summary.
+Hugging Face `vectolith/ash-prime`: `ash-prime-bolt/self-improve/round-0/` holds prompt pools, candidates, base responses, grades, winners and summary. The replay pool keeps base capabilities in the mix; any winner that scores below the base model on a general-capability prompt is flagged.

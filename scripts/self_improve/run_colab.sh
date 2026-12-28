@@ -25,6 +25,15 @@ python3 scripts/self_improve/generate.py \
   --prompts scripts/self_improve/prompt_pool.jsonl \
   --out /content/self-improve/candidates.jsonl \
   --hub-out "${HUB_DIR}/candidates.jsonl" \
+  --hub-prompts "${HUB_DIR}/prompt_pool.jsonl" \
+  --n 4 --temperature 0.8 --top-p 0.95 --max-new-tokens 256 \
+  --push-every 5 --resume
+
+python3 scripts/self_improve/generate.py \
+  --prompts scripts/self_improve/prompt_pool_replay.jsonl \
+  --out /content/self-improve/candidates.jsonl \
+  --hub-out "${HUB_DIR}/candidates.jsonl" \
+  --hub-prompts "${HUB_DIR}/prompt_pool_replay.jsonl" \
   --n 4 --temperature 0.8 --top-p 0.95 --max-new-tokens 256 \
   --push-every 5 --resume
 
@@ -33,6 +42,13 @@ python3 scripts/self_improve/generate.py \
   --out /content/self-improve/base.jsonl \
   --hub-out "${HUB_DIR}/base.jsonl" \
   --hub-prompts "${HUB_DIR}/prompt_pool.jsonl" \
+  --base-only --max-new-tokens 256 --push-every 10 --resume
+
+python3 scripts/self_improve/generate.py \
+  --prompts scripts/self_improve/prompt_pool_replay.jsonl \
+  --out /content/self-improve/base.jsonl \
+  --hub-out "${HUB_DIR}/base.jsonl" \
+  --hub-prompts "${HUB_DIR}/prompt_pool_replay.jsonl" \
   --base-only --max-new-tokens 256 --push-every 10 --resume
 
 echo "SELF_IMPROVE_ROUND_DONE"

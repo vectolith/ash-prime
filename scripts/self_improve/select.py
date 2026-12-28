@@ -46,7 +46,8 @@ def main() -> int:
         c = cands[k]
         winners.append({
             "prompt_id": pid, "sample": k[1], "domain": prompts[pid]["domain"],
-            "kind": prompts[pid].get("kind", ""), "prompt": prompts[pid]["prompt"],
+            "kind": prompts[pid].get("kind", ""), "replay": bool(prompts[pid].get("replay", False)),
+            "replay_group": prompts[pid].get("replay_group", ""), "prompt": prompts[pid]["prompt"],
             "system": prompts[pid].get("system", ""), "response": c["response"],
             "response_sha256": hashlib.sha256(c["response"].encode("utf-8")).hexdigest(),
             "words": c["words"], "criteria_passed": v["passed"], "criteria_total": v["total"],
@@ -60,10 +61,12 @@ def main() -> int:
     summary = {
         "prompts": len(prompts), "prompts_passed": len(winners), "prompts_dropped": len(dropped),
         "records_ready": len(winners), "dropped": dropped,
-        "winners_by_kind": {},
+        "winners_by_kind": {}, "winners_by_group": {"weak_spot": 0, "replay": 0},
+        "replay_mix_note": "replay prompts (general capability) are tagged replay; include them in the next training run alongside the weak-spot records",
     }
     for w in winners:
         summary["winners_by_kind"][w["kind"]] = summary["winners_by_kind"].get(w["kind"], 0) + 1
+        summary["winners_by_group"]["replay" if w["replay"] else "weak_spot"] += 1
     Path(args.out_summary).write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({k: v for k, v in summary.items() if k != "dropped"}, indent=2))
     return 0
