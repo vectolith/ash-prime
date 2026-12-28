@@ -38,7 +38,7 @@ python3 "${ROUND_DIR}/grade_rules_r1.py" \
   --candidates "${OUT}/candidates.jsonl" \
   --out "${OUT}/grades.jsonl" --summary "${OUT}/grade_summary.json"
 
-python3 scripts/self_improve/select_r1.py \
+python3 "${ROUND_DIR}/select_r1.py" \
   --prompts "${ROUND_DIR}/prompt_pool_r1.jsonl" \
   --candidates "${OUT}/candidates.jsonl" \
   --grades "${OUT}/grades.jsonl" \
