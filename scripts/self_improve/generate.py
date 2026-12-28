@@ -146,6 +146,8 @@ def main() -> int:
     ap.add_argument("--top-k", type=int, default=50)
     ap.add_argument("--max-new-tokens", type=int, default=256)
     ap.add_argument("--seed", type=int, default=1337)
+    ap.add_argument("--load-4bit", dest="load_4bit", action="store_true", default=True)
+    ap.add_argument("--no-4bit", dest="load_4bit", action="store_false")
     ap.add_argument("--no-sample", dest="do_sample", action="store_false", default=True)
     ap.add_argument("--base-only", action="store_true", help="skip the adapter, greedy, one sample per prompt")
     ap.add_argument("--hub-repo", default="vectolith/ash-prime")
