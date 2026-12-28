@@ -7,7 +7,7 @@ selected winners -> corpus batch.
 
 - `prompt_pool.jsonl` — 60 weak-spot prompts (`prompt_id`, `kind`, `domain`, `prompt`, `system`, `rubric`)
 - `prompt_pool_replay.jsonl` — 30 general-capability replay prompts (`replay: true`, `replay_group`); the replay mix for the next training run
-- `generate.py` — samples N candidates per prompt from a Bolt adapter (default `ash-prime-bolt/checkpoints/ckpt-01900`), temperature 0.8, 256 new tokens; `--base-only` samples the un-tuned base
+- `generate.py` — samples N candidates per prompt from a Bolt adapter (default `ash-prime-bolt/checkpoints/ckpt-01900`), temperature 0.8, 256 new tokens; `--base-only` samples the un-tuned base; `--batch-prompts K` decodes K prompts per generate call (an out-of-memory batch splits itself in half)
 - `grade.py` — validates rubric grades JSONL (`prompt_id`, `sample`, `grader`, `criteria` with `verdict` and verbatim `evidence`)
 - `select.py` — keeps the best all-pass candidate per prompt, drops prompts with none
 - `write_records.py` — emits corpus records (`teacher` vectolith, `source` self-distilled) and dedupes against the live corpus
