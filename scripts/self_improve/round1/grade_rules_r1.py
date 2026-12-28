@@ -45,7 +45,8 @@ def paragraph_count(s: str) -> int:
     return len([p for p in re.split(r"\n\s*\n", s.strip()) if p.strip()])
 
 
-LIST_RE = re.compile(r"^\s*(?:[-*•·]|(?:step\s*)?\d+[.):]?)\s+", re.I | re.M)
+LIST_RE = re.compile(r"^\s*(?:[-*•·]|(?:step\s*)?\d+[.):])\s+", re.I | re.M)
+INLINE_NUM_RE = re.compile(r"(?:^|(?<=[\s.;:!?]))(?:step\s*)?(\d{1,2})[.)]\s+", re.I)
 
 
 def list_items(s: str) -> list[str]:
@@ -58,6 +59,63 @@ def list_item_texts(s: str) -> list[str]:
         if LIST_RE.match(line):
             out.append(LIST_RE.sub("", line, count=1).strip())
     return out
+
+
+def _inline_numbered_items(s: str) -> list[str]:
+    """Numbered items written inline ('1. ... 2. ...') as one consecutive run starting at 1."""
+    ms = list(INLINE_NUM_RE.finditer(s))
+    best, cur, want = [], [], 1
+    for m in ms:
+        n = int(m.group(1))
+        if n == 1:
+            cur, want = [m], 2
+        elif cur and n == want:
+            cur.append(m)
+            want += 1
+        else:
+            cur, want = [], 1
+        if len(cur) > len(best):
+            best = list(cur)
+    if len(best) < 2:
+        return []
+    out = []
+    for i, m in enumerate(best):
+        end = best[i + 1].start() if i + 1 < len(best) else len(s)
+        out.append(s[m.end():end].strip())
+    return out
+
+
+def parse_marked_items(s: str) -> list[str]:
+    """Items of a bulleted or numbered list, on separate lines or inline."""
+    lines = [l for l in s.strip().splitlines() if l.strip()]
+    line_items = [LIST_RE.sub("", l, count=1).strip() for l in lines if LIST_RE.match(l)]
+    if len(line_items) >= 2:
+        return line_items
+    num_items = _inline_numbered_items(s)
+    if len(num_items) >= 2:
+        return num_items
+    for ch in ("•", "·"):
+        if s.count(ch) >= 2:
+            return [x.strip(" \n-*") for x in s.split(ch) if x.strip(" \n-*")]
+    if len(line_items) == 1:
+        return line_items
+    return []
+
+
+def parse_list_items(s: str) -> list[str]:
+    """Items of any plain-text list: marked, multi-line, or comma/semicolon separated."""
+    marked = parse_marked_items(s)
+    if len(marked) >= 2:
+        return marked
+    text = s.strip()
+    lines = [l for l in text.splitlines() if l.strip()]
+    if len(lines) > 1:
+        return [re.sub(r"^\s*(?:[-*•·]|(?:step\s*)?\d+[.):])\s*", "", l).strip() for l in lines]
+    t = re.sub(r"[.!?]+\s*$", "", text)
+    t = re.sub(r"^\s*[-*•·]\s*", "", t)
+    parts = [x.strip() for x in re.split(r"[;,]|\s+&\s+", t)]
+    parts = [re.sub(r"^and\s+", "", x, flags=re.I).strip() for x in parts if x.strip()]
+    return [x for x in parts if x]
 
 
 NUM_RE = re.compile(r"\d+(?:[.,:]\d+)*")
@@ -142,7 +200,16 @@ def check_rule(rule: dict, response: str, prompt_text: str) -> tuple[bool, str]:
         n = len([l for l in r.strip().splitlines() if l.strip()])
         return n >= rule["v"], snippet(r)
     if t in ("bullets_eq", "steps_eq"):
-        items = list_items(r)
+        items = parse_marked_items(r)
+        n = len(items)
+        ok = n == rule["v"]
+        if ok:
+            ev = items[0] if items else snippet(r)
+        else:
+            ev = items[rule["v"]] if n > rule["v"] and n > 0 else snippet(r)
+        return ok, (ev or snippet(r)).strip()
+    if t == "list_count_eq":
+        items = parse_list_items(r)
         n = len(items)
         ok = n == rule["v"]
         if ok:

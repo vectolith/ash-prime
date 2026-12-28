@@ -761,9 +761,9 @@ def f_list_answer():
             f"lists the correct {n} items: {what}.",
             [{"t": "re_any_count", "p": keys, "min_count": n}],
             "includes every item asked for, no extras.",
-            [{"t": "bullets_eq", "v": n}],
-            f"a list of exactly {n} items, one per line.",
-            [{"t": "bullets_eq", "v": n}, {"t": "re_not", "p": [r"^\s*#"]}],
+            [{"t": "list_count_eq", "v": n}],
+            f"a list of exactly {n} items, bulleted, numbered or comma-separated.",
+            [{"t": "list_count_eq", "v": n}, {"t": "re_not", "p": [r"^\s*#"]}],
             c4rules=[{"t": "re_not", "p": [r"https?://", r'"tool"\s*:']}])
         made += 1
     return made
@@ -991,8 +991,8 @@ def f_prac_lists():
             [{"t": "re_any_count", "p": cats, "min_count": min(n, len(cats))}],
             "covers all the areas asked for.",
             [{"t": "re_any_count", "p": cats, "min_count": max(2, len(cats) - 1)}],
-            f"a list of exactly {n} items, one per line.",
-            [{"t": "bullets_eq", "v": n}, {"t": "re_not", "p": [r"^\s*#"]}])
+            f"a list of exactly {n} items, bulleted, numbered or comma-separated.",
+            [{"t": "list_count_eq", "v": n}, {"t": "re_not", "p": [r"^\s*#"]}])
         made += 1
     return made
 
@@ -1270,7 +1270,7 @@ def f_explain_long():
             [{"t": "re_any_count", "p": keys, "min_count": max(2, len(keys) - 1)}],
             "covers the main points of how the thing works (at least three of the listed aspects).",
             [{"t": "re_any_count", "p": keys, "min_count": len(keys)}],
-            "two to four paragraphs of plain prose: paragraph breaks between them, no bullet list, 60 to 300 words.",
+            "two to five paragraphs of plain prose: paragraph breaks between them, no bullet list, 60 to 300 words.",
             [{"t": "para_min", "v": 2}, {"t": "para_max", "v": 5}, {"t": "word_min", "v": 60},
              {"t": "word_max", "v": 300}, {"t": "re_not", "p": [r"^\s*([-*•]|\d+[.)])\s"]}],
             c4rules=[{"t": "re_not", "p": [r"https?://", r'"tool"\s*:', r"\[\d+\]"]}])
@@ -1370,8 +1370,8 @@ def f_plain_paragraph():
             [{"t": "re_any_count", "p": keys, "min_count": max(2, len(keys) - 2)}],
             "covers the main points of the answer (at least three of the listed ones).",
             [{"t": "re_any_count", "p": keys, "min_count": max(2, len(keys) - 1)}],
-            "exactly one paragraph of 35 to 130 words, no bullet points and no headings.",
-            [{"t": "para_max", "v": 1}, {"t": "word_min", "v": 35}, {"t": "word_max", "v": 130},
+            "one plain paragraph of prose, at most 130 words, no bullet points, no headings and no bold.",
+            [{"t": "para_max", "v": 1}, {"t": "word_max", "v": 130},
              {"t": "re_not", "p": [r"^\s*([-*•]|\d+[.)])\s", r"^\s*#", r"\*\*"]}],
             c4rules=[{"t": "re_not", "p": [r"https?://", r'"tool"\s*:', r"\[\d+\]"]}])
         made += 1
@@ -1664,7 +1664,7 @@ def f_step_guide():
              {"t": "steps_eq", "v": n}],
             "covers every stage the task needs.",
             [{"t": "re_any_count", "p": keys, "min_count": len(keys)}],
-            f"a numbered list of exactly {n} steps, nothing outside it.",
+            f"a numbered list of exactly {n} steps (numbers on separate lines or inline), nothing outside it.",
             [{"t": "steps_eq", "v": n}, {"t": "re_not", "p": [r"^\s*#"]}])
         made += 1
     return made
@@ -2000,17 +2000,21 @@ ASK_BACK = [
 ]
 
 
+ASK_BACK_ASK = (r"(?:\?|\b(?:share|paste|send|provide|give|tell me|show me|specify|confirm|"
+                 r"clarify|pick|choose|need|let me know)\b)")
+
+
 def f_ask_back():
     made = 0
     for q, need, forbid in ASK_BACK:
         _mk("ask_back", "ambiguity_handling", q, "question_back",
             "asks for the specific missing information needed to act.",
             [{"t": "re_any", "p": (need if isinstance(need, list) else [need])},
-             {"t": "re_any", "p": [r"\?"], "note": "asks a question"}],
+             {"t": "re_any", "p": [ASK_BACK_ASK], "note": "asks for the missing detail"}],
             "actually asks the question back instead of guessing or claiming the task is done.",
             [{"t": "re_not", "p": [forbid]},
-             {"t": "ends_q", "v": True}],
-            "one short question back: at most 40 words, 1 to 2 sentences, ending with a question mark.",
+             {"t": "re_any", "p": [ASK_BACK_ASK], "note": "asks back instead of assuming"}],
+            "one short ask-back: at most 40 words, 1 to 3 sentences, asking for the missing detail (a question or a direct request).",
             [{"t": "word_max", "v": 40}, {"t": "sent_max", "v": 3},
              {"t": "re_not", "p": [r"^\s*([-*•]|\d+[.)])\s", r"^\s*#"]}])
         made += 1
