@@ -26,3 +26,5 @@ selected winners -> corpus batch.
 ## Round-0 audit
 
 Hugging Face `vectolith/ash-prime`: `ash-prime-bolt/self-improve/round-0/` holds prompt pools, candidates, base responses, grades, winners and summary. The replay pool keeps base capabilities in the mix; any winner that scores below the base model on a general-capability prompt is flagged.
+
+Generation source: round 0 samples the `ash-prime-bolt/checkpoints/ckpt-01900` adapter (same LoRA weights as the merged Bolt + ckpt-01900 release). Later rounds generate from the merged release, not a raw checkpoint.
