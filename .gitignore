@@ -2,5 +2,5 @@ __pycache__/
 *.pyc
 .env
 
-# Built gguf artifacts are published as release assets, not tracked
+# Built GGUF files are not tracked here
 *.gguf

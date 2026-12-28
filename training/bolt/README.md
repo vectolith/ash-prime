@@ -5,7 +5,7 @@ Trains Ash Prime on Bolt E4B (Qwen LoRA can't be reused; Gemma-4 architecture).
 ## Data
 
 `build_bolt_dataset.py` reads the Ash Prime corpus from distillation-lab:
-`ash-prime/corpus/corpus-*.jsonl` (100 shards, 6000 records; also on HF as vectolith/distillation-lab). Optional `--ash-sft training/v0.1.1-sft.jsonl` merges the released set.
+`ash-prime/corpus/corpus-*.jsonl` (100 shards, 6000 records; also on HF as vectolith/distillation-lab). Optional `--ash-sft <file.jsonl>` merges another messages-format SFT file.
 
 `--val-frac 0.05` holds out 5% as `val.jsonl` (seeded with `--seed 1337`, stratified by source/domain; about 300 of 6000 records), written next to `train.jsonl`. `train.jsonl` + `val.jsonl` are the full corpus; the corpus repo itself is unchanged. `--val-frac 0` puts every record in train. `manifest.json` records the counts, per-source counts and both hashes.
 
@@ -38,4 +38,4 @@ GGUF: `convert_lora_to_gguf.py` (llama.cpp) on the adapter, or merge + `convert_
 
 ## Eval
 
-Score on `distillation-lab/ash-prime/eval/items_30.json` + `items_extra.json` against the 20/30 baseline.
+Score on `distillation-lab/ash-prime/eval/items_30.json` + `items_extra.json`.
