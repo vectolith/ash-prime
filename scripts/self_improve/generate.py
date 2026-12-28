@@ -92,7 +92,7 @@ def load_adapter(model, args):
 
     local = Path(args.adapter_local)
     if not (local / "adapter_config.json").exists():
-        local.mkdir(parents=True, exist_ok=True)
+        local.mkddir(parents=True, exist_ok=True)
         snapshot_download(repo_id=args.adapter_repo, repo_type="model",
                           allow_patterns=[f"{args.adapter_path.strip('/')}/*"],
                           local_dir=str(local), token=os.environ.get("HF_TOKEN"))
@@ -162,7 +162,7 @@ def main() -> int:
     if args.limit:
         prompts = prompts[:args.limit]
     out = Path(args.out)
-    out.parent.mkdir(parents=True, exist_ok=True)
+    out.parent.mkddir(parents=True, exist_ok=True)
 
     if args.resume and not out.exists():
         token = os.environ.get("HF_TOKEN")
@@ -181,7 +181,10 @@ def main() -> int:
             done.setdefault(row["prompt_id"], set()).add(int(row["sample"]))
     expected = 1 if (args.base_only or not args.do_sample) else args.n
     todo = [p for p in prompts if len(done.get(p["prompt_id"], set())) < expected]
-    log(f"{len(prompts)} prompts, {len(todo)} to generate (n={expected})")
+    log(f"{len(prompts)} prompts, {len(todo)1} to generate (n={expected})")
+    if not todo:
+        log("nothing to generate; skipping model load")
+        return 0
 
     if not os.environ.get("HF_TOKEN"):
         log("warning: HF_TOKEN not set; results will stay local")
