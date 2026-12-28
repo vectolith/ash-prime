@@ -132,9 +132,10 @@ def main() -> int:
         fitted.append(r)
     print(f"length <= {args.max_len}: {len(fitted)} kept, {len(dropped)} dropped")
 
+    # stratified val split by source/domain; train + val are all fitted records
     by_source: dict[str, list[dict]] = defaultdict(list)
     for r in fitted:
-        by_source[r["source"].split(":")[0]].append(r)
+        by_source[r["source"]].append(r)
     rnd = random.Random(args.seed)
     train, val = [], []
     for src, rows in sorted(by_source.items()):
@@ -161,14 +162,15 @@ def main() -> int:
         "counts": {
             "train": len(train),
             "val": len(val),
+            "records_total": len(fitted),
             "dropped_too_long": len(dropped),
             "duplicates_ash": dup_ash,
             "duplicates_corpus": dup_corpus,
         },
         "per_source": {
-            src: {"train": sum(1 for r in train if r["source"].startswith(src)),
-                  "val": sum(1 for r in val if r["source"].startswith(src))}
-            for src in sorted({r["source"].split(":")[0] for r in kept})
+            src: {"train": sum(1 for r in train if r["source"] == src),
+                  "val": sum(1 for r in val if r["source"] == src)}
+            for src in sorted({r["source"] for r in kept})
         },
         "mean_tokens": round(sum(r["tokens"] for r in fitted) / max(1, len(fitted)), 1),
         "max_tokens": max((r["tokens"] for r in fitted), default=0),
