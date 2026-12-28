@@ -1,0 +1,55 @@
+name: Regate publish
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch regate files
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/regate
+          base="https://github.com/vectolith/ash-prime/releases/download/tmp-regate-20261228"
+          for f in grade_rules_r1.py build_pool_r1.py prompt_pool_r1.jsonl grades-regate.jsonl winners-regate.jsonl summary-regate.json register-metrics-regate.json; do
+            curl -fsSL "$base/$f" -o "/tmp/regate/$f"
+          done
+          ls -l /tmp/regate
+      - name: Commit fixed grader and pool
+        run: |
+          set -euo pipefail
+          cp /tmp/regate/grade_rules_r1.py scripts/self_improve/round1/grade_rules_r1.py
+          cp /tmp/regate/build_pool_r1.py scripts/self_improve/round1/build_pool_r1.py
+          cp /tmp/regate/prompt_pool_r1.jsonl scripts/self_improve/round1/prompt_pool_r1.jsonl
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scripts/self_improve/round1
+          if git diff --cached --quiet; then echo "no change"; else git commit -m "self-improve: fix round-1 register gate and regrade criteria"; git push; fi
+      - name: Upload regate outputs to Hugging Face
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          set -euo pipefail
+          pip install -q -U huggingface_hub
+          python3 - <<'PY'
+          import os
+          from huggingface_hub import HfApi
+          api = HfApi(token=os.environ["HF_TOKEN"])
+          names = ["grade_rules_r1.py", "prompt_pool_r1.jsonl", "grades-regate.jsonl", "winners-regate.jsonl", "summary-regate.json", "register-metrics-regate.json"]
+          for name in names:
+              api.upload_file(path_or_fileobj=f"/tmp/regate/{name}",
+                              path_in_repo=f"ash-prime-bolt/self-improve/round-1/{name}",
+                              repo_id="vectolith/ash-prime", repo_type="model",
+                              commit_message=f"self-improve: round-1 regate {name}")
+              print("uploaded", name, flush=True)
+          PY
