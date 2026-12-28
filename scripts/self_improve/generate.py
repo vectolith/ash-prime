@@ -117,7 +117,8 @@ def generate_one(model, tok, system, prompt, args, seed):
     import torch
     text = make_prompt(tok, system, prompt)
     n = 1 if args.base_only or not args.do_sample else args.n
-    inputs = tok([text] * n, return_tensors="pt", padding=True, add_special_tokens=False).to(model.device)
+    dev = next(model.parameters()).device
+    inputs = tok([text] * n, return_tensors="pt", padding=True, add_special_tokens=False).to(dev)
     torch.manual_seed(seed)
     kwargs = dict(max_new_tokens=args.max_new_tokens, pad_token_id=tok.pad_token_id or tok.eos_token_id,
                   eos_token_id=tok.eos_token_id)
@@ -161,6 +162,17 @@ def main() -> int:
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
 
+    if args.resume and not out.exists():
+        token = os.environ.get("HF_TOKEN")
+        if token:
+            try:
+                from huggingface_hub import hf_hub_download
+                cached = hf_hub_download(repo_id=args.hub_repo, repo_type="model",
+                                         filename=args.hub_out, token=token)
+                out.write_bytes(Path(cached).read_bytes())
+                log(f"resumed candidates from HF {args.hub_out}")
+            except Exception as exc:
+                log(f"no HF resume file: {type(exc).__name__}")
     done: dict[str, set[int]] = {}
     if args.resume and out.exists():
         for row in read_jsonl(out):
