@@ -1,4 +1,4 @@
-name: Import round-1 prompt pool
+name: Import round-1 pool
 
 on:
   workflow_dispatch:
@@ -11,48 +11,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download and unpack the round-1 pool and builder
+      - name: Download and unpack round-1 assets
         run: |
-          curl -fsSL -o /tmp/pool.jsonl.gz "https://github.com/vectolith/ash-prime/releases/download/ash-prime-v0.1.0/prompt_pool_r1.jsonl.gz"
-          curl -fsSL -o /tmp/build_pool_r1.py.gz "https://github.com/vectolith/ash-prime/releases/download/ash-prime-v0.1.0/build_pool_r1.py.gz"
+          set -euo pipefail
           mkdir -p scripts/self_improve/round1
+          base=https://github.com/vectolith/ash-prime/releases/download/ash-prime-v0.1.0
+          curl -fsSL -o /tmp/pool.jsonl.gz "$base/prompt_pool_r1.jsonl.gz"
+          curl -fsSL -o /tmp/build_pool_r1.py.gz "$base/build_pool_r1.py.gz"
+          curl -fsSL -o scripts/self_improve/round1/grade_rules_r1.py "$base/grade_rules_r1.py"
           gunzip -c /tmp/pool.jsonl.gz > scripts/self_improve/round1/prompt_pool_r1.jsonl
           gunzip -c /tmp/build_pool_r1.py.gz > scripts/self_improve/round1/build_pool_r1.py
           wc -l scripts/self_improve/round1/prompt_pool_r1.jsonl
-      - name: Patch the rule grader (empty-list evidence fix)
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path('scripts/self_improve/round1/grade_rules_r1.py')
-          s = p.read_text()
-          old = '''    if t in ("bullets_eq", "steps_eq"):
-        items = list_items(r)
-        n = len(items)
-        ok = n == rule["v"]
-        ev = items[0] if ok else (items[rule["v"]] if n > rule["v"] else snippet(r))
-        return ok, (ev or snippet(r)).strip()
-'''
-          new = '''    if t in ("bullets_eq", "steps_eq"):
-        items = list_items(r)
-        n = len(items)
-        ok = n == rule["v"]
-        if ok:
-            ev = items[0] if items else snippet(r)
-        else:
-            ev = items[rule["v"]] if n > rule["v"] and n > 0 else snippet(r)
-        return ok, (ev or snippet(r)).strip()
-'''
-          if old in s:
-              p.write_text(s.replace(old, new))
-              print('patched grader')
-          else:
-              print('grader pattern not found (already fixed?)')
-          PY
+          sha256sum scripts/self_improve/round1/prompt_pool_r1.jsonl scripts/self_improve/round1/build_pool_r1.py scripts/self_improve/round1/grade_rules_r1.py
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add scripts/self_improve/round1
-          git diff --cached --quiet && echo "no change" && exit 0
-          git commit -m "self-improve: round-1 mixed-register prompt pool (3154 prompts), builder, grader fix"
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "self-improve: round-1 mixed-register prompt pool (3154 prompts), builder, fixed rule grader"
           git push
