@@ -38,7 +38,7 @@ python3 "${ROUND_DIR}/grade_rules_r1.py" \
   --candidates "${OUT}/candidates.jsonl" \
   --out "${OUT}/grades.jsonl" --summary "${OUT}/grade_summary.json"
 
-python3 "${ROUND_DIR}/select_r1.py" \
+python3 scripts/self_improve/select_r1.py \
   --prompts "${ROUND_DIR}/prompt_pool_r1.jsonl" \
   --candidates "${OUT}/candidates.jsonl" \
   --grades "${OUT}/grades.jsonl" \
@@ -52,7 +52,7 @@ python3 scripts/self_improve/write_records.py \
 python3 scripts/self_improve/generate.py --prompts "${ROUND_DIR}/prompt_pool_r1.jsonl" \
   --out "${OUT}/base_ref.jsonl" --hub-out "${HUB_DIR}/base_ref.jsonl" \
   --hub-prompts "${HUB_DIR}/prompt_pool.jsonl" \
-  --adapter-path ash-prime-bolt/adapter --base-only --max-new-tokens 384 \
+  --adapter-path ash-prime-bolt/adapter --base-only --max-new-tokens 192 \
   --batch-prompts 8 --push-every 100 --resume
 
 echo "ROUND1_DONE"

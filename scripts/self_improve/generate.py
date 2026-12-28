@@ -121,6 +121,20 @@ def samples_per_prompt(args) -> int:
     return 1 if (args.base_only or not args.do_sample) else args.n
 
 
+def eos_ids(model, tok):
+    """All stop tokens: the base's generation config (e.g. <turn|>) plus the tokenizer's eos."""
+    ids = []
+    for src in (getattr(getattr(model, "generation_config", None), "eos_token_id", None), tok.eos_token_id):
+        if src is None:
+            continue
+        if isinstance(src, (list, tuple, set)):
+            ids.extend(int(x) for x in src)
+        else:
+            ids.append(int(src))
+    out = list(dict.fromkeys(ids))
+    return out[0] if len(out) == 1 else out
+
+
 def decode_batch(model, tok, items, args):
     """items: list of (system, prompt, seed). Returns one list of n responses per item."""
     import torch
@@ -133,7 +147,7 @@ def decode_batch(model, tok, items, args):
     inputs = tok(texts, return_tensors="pt", padding=True, add_special_tokens=False).to(dev)
     torch.manual_seed(int(sum(seed for _, _, seed in items) % (2**31 - 1)))
     kwargs = dict(max_new_tokens=args.max_new_tokens, pad_token_id=tok.pad_token_id or tok.eos_token_id,
-                  eos_token_id=tok.eos_token_id)
+                  eos_token_id=eos_ids(model, tok))
     if args.base_only or not args.do_sample:
         kwargs["do_sample"] = False
     else:
@@ -255,6 +269,7 @@ def main() -> int:
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
     tok.padding_side = "left"
+    log(f"eos ids {eos_ids(model, tok)}")
 
     meta = {
         "kind": "base" if args.base_only else "adapter",
