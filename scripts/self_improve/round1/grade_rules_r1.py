@@ -5,9 +5,9 @@ Round-1 rubrics have five criteria per prompt (c1 correctness, c2 completeness,
 c3 register fit, c4 no invented specifics, c5 no padding). Each criterion carries a
 list of machine checks authored with the prompt (see build_pool_r1.py). This script
 evaluates every check and writes one grade per candidate in the same JSONL format
-select_r1.py accepts: verdict pass/fail plus a verbatim quote as evidence.
+select.py accepts: verdict pass/fail plus a verbatim quote as evidence.
 
-A candidate passes a criterion only when every rule in it holds.
+The checks are strict: a candidate passes a criterion only when every rule in it holds.
 """
 from __future__ import annotations
 
@@ -82,9 +82,10 @@ def strip_fence(s: str) -> str:
 
 
 def check_rule(rule: dict, response: str, prompt_text: str) -> tuple[bool, str]:
-    """Return (passed, evidence). Evidence is a verbatim substring of response or '<empty>'."""
+    """Return (passed, evidence). Evidence is always a verbatim substring of response (or '<empty>')."""
     t = rule.get("t")
     r = response
+    low = r.lower()
     if t == "re_any":
         for p in rule["p"]:
             m = re.search(p, r, FLAGS)
@@ -114,6 +115,10 @@ def check_rule(rule: dict, response: str, prompt_text: str) -> tuple[bool, str]:
                 first = first or (m.group(0) or snippet(r))
         ok = hits >= rule.get("min_count", 1)
         return ok, first or snippet(r)
+    if t == "re_all_count":
+        hits = sum(1 for p in rule["p"] if re.search(p, r, FLAGS))
+        ok = hits >= rule.get("min_count", 1)
+        return ok, snippet(r)
     if t == "word_max":
         return word_count(r) <= rule["v"], snippet(r)
     if t == "word_min":
@@ -140,7 +145,10 @@ def check_rule(rule: dict, response: str, prompt_text: str) -> tuple[bool, str]:
         items = list_items(r)
         n = len(items)
         ok = n == rule["v"]
-        ev = items[0] if ok else (items[rule["v"]] if n > rule["v"] else snippet(r))
+        if ok:
+            ev = items[0] if items else snippet(r)
+        else:
+            ev = items[rule["v"]] if n > rule["v"] and n > 0 else snippet(r)
         return ok, (ev or snippet(r)).strip()
     if t == "bullet_word_max":
         items = list_item_texts(r)
@@ -151,22 +159,31 @@ def check_rule(rule: dict, response: str, prompt_text: str) -> tuple[bool, str]:
                 return False, it[:80]
         return True, items[0][:80]
     if t == "lowercase":
-        return r == r.lower(), snippet(r)
+        ok = r == r.lower()
+        return ok, snippet(r)
     if t == "ends_q":
-        return r.strip().endswith("?"), snippet(r)
+        ok = r.strip().endswith("?")
+        return ok, snippet(r)
+    if t == "qmax":
+        return r.count("?") <= rule["v"], snippet(r)
     if t == "num_allowed":
         allowed = {norm_num(x) for x in rule.get("v", [])}
+        bad = None
         for m in NUM_RE.finditer(r):
             tok = m.group(0)
             if norm_num(tok) not in allowed:
-                return False, tok
+                bad = tok
+                break
+        if bad is not None:
+            return False, bad
         return True, snippet(r)
     if t == "json_valid":
         try:
             obj = json.loads(strip_fence(r))
+            ok = isinstance(obj, (dict, list))
         except Exception:
             return False, snippet(r)
-        return isinstance(obj, (dict, list)), snippet(r)
+        return ok, snippet(r)
     if t == "json_keys":
         try:
             obj = json.loads(strip_fence(r))
@@ -180,7 +197,9 @@ def check_rule(rule: dict, response: str, prompt_text: str) -> tuple[bool, str]:
             obj = json.loads(strip_fence(r))
         except Exception:
             return False, snippet(r)
-        if not isinstance(obj, dict) or set(obj.keys()) != {"tool", "args"}:
+        if not isinstance(obj, dict) or "tool" not in obj or "args" not in obj:
+            return False, snippet(r)
+        if set(obj.keys()) != {"tool", "args"}:
             return False, snippet(r)
         if not isinstance(obj.get("args"), dict):
             return False, snippet(r)
@@ -206,14 +225,18 @@ def grade_candidate(prompt: dict, response: str) -> list[dict]:
     out = []
     for crit in prompt["rubric"]:
         cid = crit["criterion_id"]
-        verdict, ev = "pass", ""
-        for rule in prompt["checks"][cid]:
+        rules = prompt["checks"][cid]
+        verdict = "pass"
+        ev = ""
+        for rule in rules:
             ok, evidence = check_rule(rule, response, prompt["prompt"])
             if not ok:
                 verdict, ev = "fail", evidence
                 break
             ev = ev or evidence
-        out.append({"criterion_id": cid, "verdict": verdict, "evidence": ev or snippet(response)})
+        if not ev:
+            ev = snippet(response)
+        out.append({"criterion_id": cid, "verdict": verdict, "evidence": ev})
     return out
 
 
@@ -224,28 +247,33 @@ def main() -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--summary", default=None)
     args = ap.parse_args()
+
     prompts = {}
     for line in Path(args.prompts).read_text(encoding="utf-8").splitlines():
         if line.strip():
             p = json.loads(line)
             prompts[p["prompt_id"]] = p
     cands = [json.loads(l) for l in Path(args.candidates).read_text(encoding="utf-8").splitlines() if l.strip()]
+
     rows = []
     per_crit = {f"c{i}": [0, 0] for i in range(1, 6)}
     per_kind = {}
     for c in cands:
-        p = prompts.get(c["prompt_id"])
-        if not p:
+        pid = c["prompt_id"]
+        if pid not in prompts:
             continue
+        p = prompts[pid]
         crit = grade_candidate(p, c.get("response", ""))
-        rows.append({"prompt_id": c["prompt_id"], "sample": int(c["sample"]), "grader": "pally-rules", "criteria": crit})
+        rows.append({"prompt_id": pid, "sample": int(c["sample"]), "grader": "pally-rules", "criteria": crit})
         all_pass = all(x["verdict"] == "pass" for x in crit)
         for x in crit:
             per_crit[x["criterion_id"]][0 if x["verdict"] == "pass" else 1] += 1
         k = p["kind"]
         per_kind.setdefault(k, [0, 0])
         per_kind[k][0 if all_pass else 1] += 1
-    Path(args.out).write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+
+    out = Path(args.out)
+    out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
     summary = {
         "candidates_graded": len(rows),
         "candidate_pass_rate": round(sum(v[0] for v in per_kind.values()) / max(1, len(rows)), 4),
