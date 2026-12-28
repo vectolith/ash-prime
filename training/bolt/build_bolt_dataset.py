@@ -138,7 +138,7 @@ def main() -> int:
         by_source[r["source"]].append(r)
     rnd = random.Random(args.seed)
     train, val = [], []
-    for src, rows in by_source.items():
+    for src, rows in sorted(by_source.items()):
         rows.sort(key=lambda r: r["id"])
         rnd.shuffle(rows)
         n_val = max(1, int(round(len(rows) * args.val_frac))) if (args.val_frac > 0 and len(rows) > 1) else 0
