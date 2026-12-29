@@ -28,6 +28,10 @@ the owner approves.
 
     bash scripts/self_improve/rewrite/run_colab_rewrite.sh
 
+In a Colab cell:
+
+    !bash -c "$(curl -fsSL https://raw.githubusercontent.com/vectolith/ash-prime/main/scripts/self_improve/rewrite/run_colab_rewrite.sh)"
+
 ## Audit folder
 
 Hugging Face `vectolith/ash-prime`: `ash-prime-bolt/self-improve/rewrite-01/` holds

@@ -1,29 +1,28 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [ ! -d /content/ash-prime/.git ]; then
-  git clone -q https://github.com/vectolith/ash-prime.git /content/ash-prime
-else
-  git -C /content/ash-prime pull -q --ff-only || true
-fi
-if [ ! -d /content/distillation-lab/.git ]; then
-  git clone -q https://github.com/vectolith/distillation-lab.git /content/distillation-lab
-else
-  git -C /content/distillation-lab pull -q --ff-only || true
-fi
+ROOT=/content/rw
+mkdir -p "$ROOT"
+for r in ash-prime distillation-lab; do
+  if [ ! -d "$ROOT/$r/.git" ]; then
+    git clone -q "https://github.com/vectolith/$r.git" "$ROOT/$r"
+  else
+    git -C "$ROOT/$r" fetch -q origin && git -C "$ROOT/$r" reset -q --hard origin/main
+  fi
+done
 
 python3 -c "import transformers, peft, bitsandbytes, accelerate, sentencepiece, huggingface_hub" 2>/dev/null \
   || pip -q install -U transformers peft bitsandbytes accelerate sentencepiece huggingface_hub
 
 WORK=/content/rewrite-01
 mkdir -p "$WORK/corpus-parts"
-cd /content/ash-prime
+cd "$ROOT/ash-prime"
 HUB_DIR="ash-prime-bolt/self-improve/rewrite-01"
 
 # 1. pool of the 1,836 ash-sft records (frozen eval prompts excluded)
 python3 scripts/self_improve/rewrite/build_rewrite_pool.py \
-  --corpus-dir /content/distillation-lab/ash-prime/corpus \
-  --eval-dir /content/distillation-lab/ash-prime/eval \
+  --corpus-dir "$ROOT/distillation-lab/ash-prime/corpus" \
+  --eval-dir "$ROOT/distillation-lab/ash-prime/eval" \
   --out "$WORK/rewrite_pool.jsonl" --stats "$WORK/pool_stats.json"
 
 # 2. Ash Prime rewrites every record (resumes from HF, pushes every 25)
@@ -45,7 +44,7 @@ python3 scripts/self_improve/rewrite/gate_rewrite.py \
 
 # 4. stage accepted rewrites as corpus records (nothing goes to distillation-lab)
 python3 scripts/self_improve/rewrite/write_rewrite_batch.py \
-  --corpus-dir /content/distillation-lab/ash-prime/corpus \
+  --corpus-dir "$ROOT/distillation-lab/ash-prime/corpus" \
   --pool "$WORK/rewrite_pool.jsonl" \
   --accepted "$WORK/accepted.jsonl" \
   --gates "$WORK/gates.jsonl" \
