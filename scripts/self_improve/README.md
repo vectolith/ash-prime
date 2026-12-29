@@ -13,6 +13,7 @@ selected winners -> corpus batch.
 - `write_records.py` — emits corpus records (`teacher` vectolith, `source` self-distilled) and dedupes against the live corpus
 - `manifest_check.py` — checks `ash-prime/corpus/manifest.json` against the shards
 - `run_colab.sh` — runs generation on a Colab T4 (`HF_TOKEN` set in the notebook)
+- `rewrite/` — pipeline that rewrites the 1,836 `ash-sft` records with Ash Prime and gates them (see `rewrite/README.md`)
 
 ## Commands
 
