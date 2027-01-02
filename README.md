@@ -7,11 +7,11 @@
 Built fresh on **[Qwen/Qwen3.5-9B](https://huggingface.co/Qwen/Qwen3.5-9B)** (Apache-2.0) with QLoRA. It is the successor to the previous ASH PRIME release, which scored 44/56 on the same legacy evaluation; ASH PRIME 1.1 scores **54/56**.
 
 - **GGUF quantizations:** https://huggingface.co/vectolith/ash-prime-GGUF
-- **Dataset:** https://huggingface.co/datasets/vectolith/distillation-lab (111,944 rows across 1.1 and the stopped 1.2 experiment)
+- **Dataset:** https://huggingface.co/datasets/vectolith/distillation-lab (42,000 rows: 40,000 train + 2,000 validation)
 
 ## Current status
 
-**ASH PRIME 1.1 is the shipped model** (54/56 legacy, 115/120 total, provisional automatic grading; zero fabrication and zero hallucinated-tool flags). A later ASH PRIME 1.2 experiment completed but did **not** beat 1.1 — SFT scored 53/56 legacy and 113/120 total, DPO scored 52/56 and 110/120, both with zero fabrication and zero hallucinated-tool flags — so 1.2 was stopped and **not shipped**. Its final adapter and eval results are kept in the Hugging Face model repo for the record under `ash-prime-1.2/`; do not treat them as the release. Old intermediate training artifacts have been pruned. The full dataset across 1.1 and the 1.2 experiment is 111,944 rows in [vectolith/distillation-lab](https://huggingface.co/datasets/vectolith/distillation-lab).
+**ASH PRIME 1.1 is the shipped model** (54/56 legacy, 115/120 total, provisional automatic grading; zero fabrication and zero hallucinated-tool flags). A later ASH PRIME 1.2 experiment completed but did **not** beat 1.1 — SFT scored 53/56 legacy and 113/120 total, DPO scored 52/56 and 110/120, both with zero fabrication and zero hallucinated-tool flags — so 1.2 was stopped and **not shipped**. Its final adapter and eval results are kept in the Hugging Face model repo for the record under `ash-prime-1.2/`; do not treat them as the release. Old intermediate training artifacts have been pruned. The released 1.1 dataset is 42,000 rows (40,000 train + 2,000 validation) in [vectolith/distillation-lab](https://huggingface.co/datasets/vectolith/distillation-lab).
 
 ## Voice and personality
 
@@ -130,6 +130,20 @@ Personal-assistant use: conversation, writing, planning, coding help, tool-using
 - It can still make arithmetic and factual errors; the zero fabrication/tool flags are eval results, not a guarantee. Verify consequential outputs.
 - Role adaptation is bounded by identity honesty and safety: it will not claim to be human or a different real person, and will not fabricate facts to stay in character.
 - Not evaluated for medical, legal or financial advice; treat such output as general information only.
+
+## Benchmarks (subset evaluation)
+
+<p align="center"><img src="https://huggingface.co/vectolith/ash-prime/resolve/main/ash-prime-1.1/benchmarks/benchmarks.png" width="720" alt="ASH PRIME 1.1 benchmark chart"></p>
+
+| Benchmark | Score | Sample |
+|---|---:|---:|
+| MMLU | **74.8%** | 374/500 |
+| GSM8K | **74.5%** | 149/200 |
+| IFEval — instruction accuracy | **46.4%** | 200-item subset |
+| IFEval — prompt accuracy | **28.5%** | 200-item subset |
+
+Honest caveats: these are **subset** evaluations (greedy decoding, 4-bit), not the full official suites. IFEval used a 200-item subset with built-in verifiers, so it is not directly comparable to official full IFEval scores. Raw results are in `ash-prime-1.1/benchmarks/` in the [main model repo](https://huggingface.co/vectolith/ash-prime/tree/main/ash-prime-1.1/benchmarks).
+
 
 ## Licence
 
