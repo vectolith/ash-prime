@@ -1,3 +1,5 @@
+<p align="center"><img src="https://raw.githubusercontent.com/vectolith/ash-prime/main/assets/logo/mark-512.png" width="180" alt="ASH PRIME"></p>
+
 # ASH PRIME 1.1
 
 **ASH PRIME 1.1** is Vectolith's personal-assistant model — direct, upbeat and warm, with its own voice instead of a stiff assistant register. It adapts to the role and personality the user asks for, reasons in structure, plans before acting, emits clean tool calls, and says plainly when it does not know or does not have enough context.
@@ -5,7 +7,11 @@
 Built fresh on **[Qwen/Qwen3.5-9B](https://huggingface.co/Qwen/Qwen3.5-9B)** (Apache-2.0) with QLoRA. It is the successor to the previous ASH PRIME release, which scored 44/56 on the same legacy evaluation; ASH PRIME 1.1 scores **54/56**.
 
 - **GGUF quantizations:** https://huggingface.co/vectolith/ash-prime-GGUF
-- **Dataset:** https://huggingface.co/datasets/vectolith/distillation-lab (`ash-prime/1.1/`)
+- **Dataset:** https://huggingface.co/datasets/vectolith/distillation-lab (111,944 rows across 1.1 and the stopped 1.2 experiment)
+
+## Current status
+
+**ASH PRIME 1.1 is the shipped model** (54/56 legacy, 115/120 total, provisional automatic grading; zero fabrication and zero hallucinated-tool flags). A later ASH PRIME 1.2 experiment completed but did **not** beat 1.1 — SFT scored 53/56 legacy and 113/120 total, DPO scored 52/56 and 110/120, both with zero fabrication and zero hallucinated-tool flags — so 1.2 was stopped and **not shipped**. Its final adapter and eval results are kept in the Hugging Face model repo for the record under `ash-prime-1.2/`; do not treat them as the release. Old intermediate training artifacts have been pruned. The full dataset across 1.1 and the 1.2 experiment is 111,944 rows in [vectolith/distillation-lab](https://huggingface.co/datasets/vectolith/distillation-lab).
 
 ## Voice and personality
 
@@ -76,7 +82,8 @@ The ship gate set before training was 50+/56 legacy with zero fabrication and ze
 - `ash-prime-1.1/merged/` — merged full weights
 - `ash-prime-1.1/eval-results/` — eval responses and reports for all gates
 - `ash-prime-1.1/adapter/` — final-step adapter
-- Earlier ASH PRIME release files are kept for history.
+- `ash-prime-1.2/adapter/` and `ash-prime-1.2/eval-results/` — stopped 1.2 experiment, kept for the record, not shipped
+- Earlier ASH PRIME release files are kept for history. Old intermediate training artifacts have been pruned.
 
 ## Usage
 
